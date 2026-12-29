@@ -1,32 +1,46 @@
 # Plan
 
-Status: **propozycja, czeka na akceptację**.
+Status: **propozycja 2 (blokowanie przez DNS), czeka na akceptację**.
+
+Zmiana względem propozycji 1: strony blokuje własny serwer DNS, a nie filtr
+Network Extension na Macu. Serwer zastępuje też łączność przez sieć lokalną.
+
+## Jak to działa
+
+1. Na iPhonie i Macu jest konfiguracja szyfrowanego DNS (DoH). Kieruje do serwera
+   Zatrzasku **tylko domeny z list blokad** (`matchDomains`). Reszta internetu używa
+   zwykłego DNS.
+2. Blokada włączona: serwer odpowiada, że domena nie istnieje.
+   Blokada wyłączona: serwer podaje prawdziwy adres z krótkim czasem ważności.
+3. Aplikacje na iPhonie blokuje Czas przed ekranem (ManagedSettings). Programy na Macu
+   zamyka Strażnik.
+4. Po skanie karty iPhone podpisuje polecenie odblokowania, a serwer sprawdza podpis.
 
 ## Struktura
 
 ```
 Zatrzask.xcodeproj
+Serwer/               serwer DNS (DoH) i stan blokad, w kontenerze
 Wspolne/              pakiet Swift dla obu aplikacji
   Uslugi/uslugi.json    paczki domen
-  Protokol/             szyfrowanie, podpisy, parowanie
+  Protokol/             podpisy, szyfrowanie, parowanie
   Awaryjne/             licznik 3/miesiąc i 10 minut
   Tests/
 iPhone/
-  Aplikacja/            profile, NFC, parowanie, ekran blokady
+  Aplikacja/            profile, NFC, parowanie, ustawienia DNS
   EkranBlokady/         rozszerzenie: wygląd blokady
   Monitor/              rozszerzenie: odliczanie w tle
 Mac/
-  Aplikacja/            pasek menu, listy, kod QR
+  Aplikacja/            pasek menu, listy, kod QR, ustawienia DNS
   Straznik/             zamyka programy, startuje z systemem
-  Filtr/                System Extension, stan blokady
 docs/
 ```
 
 ## Etapy
 
-- [ ] **1. iPhone** - profile, paczki, własne domeny, włączanie blokady
+- [ ] **1. iPhone** - serwer DNS, profile, paczki, własne domeny, włączanie blokady
 - [ ] **2. NFC** - karta główna i zapasowa, wyłączanie po skanie
-- [ ] **3. Mac** - filtr domen, zamykanie programów, pasek menu
+- [ ] **3. Mac** - ustawienia DNS, zamykanie programów, pasek menu
 - [ ] **4. Połączenie** - parowanie QR, włączanie i odblokowanie Maca z telefonu
 - [ ] **5. Zabezpieczenia** - restart, wyjście awaryjne, blokada edycji, testy awarii
 
@@ -35,18 +49,18 @@ Etapy 1 i 3 mają wyłącznik testowy tylko w wersji Debug. Znika on po etapach 
 
 ## Decyzje projektowe
 
-- **Odblokowanie Maca.** Mac wysyła jednorazowe, krótko ważne wyzwanie, a iPhone je
-  podpisuje. Podpis sprawdza System Extension, a nie aplikacja w pasku menu.
-- **Potwierdzenie.** iPhone pokazuje „Odblokowany” dopiero po podpisanym potwierdzeniu
-  z Maca. W innym razie: „Brak potwierdzenia, Mac może być nadal zablokowany”.
-- **Sieć.** Bonjour i Network framework, także z połączeniem bezpośrednim (peer-to-peer),
-  bo sieci uczelniane często izolują urządzenia.
-- **Wyjście awaryjne.** Każde urządzenie ma własne 3 użycia w miesiącu. Zmiana zegara
-  nie skraca 10 minut, a restart zaczyna odliczanie od nowa.
-- **Filtr przepuszcza w razie wątpliwości.** Poza blokadą nie sprawdza ruchu.
+- **Odblokowanie.** Serwer wydaje jednorazowe, krótko ważne wyzwanie, a iPhone je
+  podpisuje. Mac nie ma klucza, którym mógłby odblokować się sam.
+- **Potwierdzenie.** iPhone osobno pokazuje, czy serwer odblokował strony i czy Mac
+  potwierdził odblokowanie programów. Brak odpowiedzi nigdy nie wygląda jak sukces.
+- **Awaria serwera.** Nie działają tylko domeny z list, reszta internetu działa.
+- **Dostęp.** Każde urządzenie ma własny tajny adres DoH, więc obcy nie używają serwera.
+- **Wyjście awaryjne.** Każde urządzenie ma własne 3 użycia w miesiącu i 10 minut
+  oczekiwania. Działa także bez serwera.
 
 ## Otwarte pytania
 
-1. Wersje iOS, macOS i Xcode (domyślnie: minimum iOS 17 i macOS 14).
-2. Rodzaj karty NFC (zalecana naklejka NTAG213 lub NTAG215).
-3. Czy Mac pozwala włączyć blokadę przed sparowaniem z iPhone'em (propozycja: nie).
+1. Gdzie stanie serwer: gotowy hosting z HTTPS czy VPS z własną domeną.
+2. Wersje iOS, macOS i Xcode (domyślnie: minimum iOS 17 i macOS 14).
+3. Rodzaj karty NFC (zalecana naklejka NTAG213 lub NTAG215).
+4. Czy Mac pozwala włączyć blokadę przed sparowaniem z iPhone'em (propozycja: nie).
