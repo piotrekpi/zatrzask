@@ -1,0 +1,278 @@
+// Package blokada trzyma stan blokad, profile i tajne adresy urządzeń.
+package blokada
+
+import (
+	"crypto/rand"
+	"crypto/subtle"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
+	"sync"
+	"time"
+
+	"golang.org/x/time/rate"
+
+	"github.com/piotrekpi/zatrzask/serwer/resolver"
+)
+
+var (
+	ErrNieznaneUrzadzenie = errors.New("nie ma takiego urządzenia")
+	ErrNieznanyProfil     = errors.New("nie ma takiego profilu")
+	ErrJuzZablokowane     = errors.New("blokada już trwa")
+)
+
+const (
+	Telefon = "telefon"
+	Mac     = "mac"
+)
+
+type Blokada struct {
+	Profil string    `json:"profil"`
+	Od     time.Time `json:"od"`
+}
+
+type Urzadzenie struct {
+	ID      string   `json:"id"`
+	Nazwa   string   `json:"nazwa"`
+	Token   string   `json:"token"`
+	Blokada *Blokada `json:"blokada"`
+}
+
+type Profil struct {
+	ID      string   `json:"id"`
+	Nazwa   string   `json:"nazwa"`
+	Uslugi  []string `json:"uslugi"`
+	Domeny  []string `json:"domeny"`
+	Wyjatki []string `json:"wyjatki"`
+}
+
+type stan struct {
+	Wersja     int          `json:"wersja"`
+	Urzadzenia []Urzadzenie `json:"urzadzenia"`
+	Profile    []Profil     `json:"profile"`
+}
+
+// Magazyn jest jedynym miejscem, które zna stan blokady. Każda zmiana najpierw trafia
+// na dysk, a dopiero potem zaczyna obowiązywać.
+type Magazyn struct {
+	sciezka    string
+	uslugi     *Uslugi
+	wlasnyHost string
+
+	mu          sync.RWMutex
+	stan        stan
+	reguly      map[string]*resolver.Reguly // ID urządzenia -> reguły trwającej blokady
+	obserwowane *resolver.Reguly
+	kontakt     map[string]time.Time
+	limity      map[string]*rate.Limiter
+}
+
+// Otworz wczytuje stan albo tworzy nowy przy pierwszym uruchomieniu. Uszkodzony plik
+// jest błędem: ciche zaczęcie od zera wyłączyłoby blokadę.
+func Otworz(katalog string, uslugi *Uslugi, wlasnyHost string) (*Magazyn, error) {
+	if err := os.MkdirAll(katalog, 0o700); err != nil {
+		return nil, err
+	}
+	m := &Magazyn{
+		sciezka: filepath.Join(katalog, "stan.json"), uslugi: uslugi, wlasnyHost: wlasnyHost,
+		kontakt: map[string]time.Time{}, limity: map[string]*rate.Limiter{},
+	}
+	dane, err := os.ReadFile(m.sciezka)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		m.stan = nowyStan(uslugi)
+		if err := m.zapisz(m.stan); err != nil {
+			return nil, err
+		}
+	case err != nil:
+		return nil, err
+	default:
+		if err := json.Unmarshal(dane, &m.stan); err != nil {
+			return nil, fmt.Errorf("plik stanu jest uszkodzony: %w", err)
+		}
+		if err := sprawdz(m.stan); err != nil {
+			return nil, fmt.Errorf("plik stanu jest uszkodzony: %w", err)
+		}
+	}
+	for _, u := range m.stan.Urzadzenia {
+		m.limity[u.ID] = rate.NewLimiter(100, 400)
+	}
+	m.przelicz()
+	return m, nil
+}
+
+func nowyStan(uslugi *Uslugi) stan {
+	wszystkie := uslugi.ID()
+	return stan{
+		Wersja: 1,
+		Urzadzenia: []Urzadzenie{
+			{ID: Telefon, Nazwa: "iPhone", Token: nowyToken()},
+			{ID: Mac, Nazwa: "Mac", Token: nowyToken()},
+		},
+		Profile: []Profil{
+			{ID: "nauka", Nazwa: "Nauka", Uslugi: wszystkie, Domeny: []string{}, Wyjatki: []string{}},
+			{ID: "noc", Nazwa: "Noc", Uslugi: slices.Clone(wszystkie), Domeny: []string{}, Wyjatki: []string{}},
+		},
+	}
+}
+
+func sprawdz(s stan) error {
+	if s.Wersja != 1 {
+		return fmt.Errorf("nieznana wersja %d", s.Wersja)
+	}
+	tokeny := map[string]bool{}
+	for _, id := range []string{Telefon, Mac} {
+		i := slices.IndexFunc(s.Urzadzenia, func(u Urzadzenie) bool { return u.ID == id })
+		if i < 0 {
+			return fmt.Errorf("brak urządzenia %q", id)
+		}
+		u := s.Urzadzenia[i]
+		if len(u.Token) < 32 || tokeny[u.Token] {
+			return fmt.Errorf("zły tajny adres urządzenia %q", id)
+		}
+		tokeny[u.Token] = true
+		if u.Blokada != nil && !slices.ContainsFunc(s.Profile, func(p Profil) bool { return p.ID == u.Blokada.Profil }) {
+			return fmt.Errorf("urządzenie %q używa nieistniejącego profilu", id)
+		}
+	}
+	return nil
+}
+
+func nowyToken() string {
+	b := make([]byte, 24) // 192 bity: nie do zgadnięcia
+	rand.Read(b)
+	return base64.RawURLEncoding.EncodeToString(b)
+}
+
+// Znajdz rozpoznaje urządzenie po tajnym adresie i zapamiętuje porę kontaktu, bez treści zapytania.
+func (m *Magazyn) Znajdz(token string) (resolver.Urzadzenie, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for _, u := range m.stan.Urzadzenia {
+		if subtle.ConstantTimeCompare([]byte(u.Token), []byte(token)) == 1 {
+			m.kontakt[u.ID] = time.Now()
+			return resolver.Urzadzenie{Blokada: m.reguly[u.ID], Pozwol: m.limity[u.ID].Allow}, true
+		}
+	}
+	return resolver.Urzadzenie{}, false
+}
+
+func (m *Magazyn) Obserwowane() *resolver.Reguly {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.obserwowane
+}
+
+// Status to kopia danych urządzenia do pokazania na zewnątrz.
+type Status struct {
+	Urzadzenie
+	Kontakt time.Time // zero, jeśli urządzenie nie pytało od startu serwera
+}
+
+func (m *Magazyn) Statusy() []Status {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	var s []Status
+	for _, u := range m.stan.Urzadzenia {
+		if u.Blokada != nil {
+			b := *u.Blokada
+			u.Blokada = &b
+		}
+		s = append(s, Status{Urzadzenie: u, Kontakt: m.kontakt[u.ID]})
+	}
+	return s
+}
+
+// Wlacz zaczyna blokadę. Trwającej nie można zastąpić, bo inny profil mógłby być łagodniejszy.
+func (m *Magazyn) Wlacz(urzadzenie, profil string) error {
+	return m.zmien(urzadzenie, func(s *stan, u *Urzadzenie) error {
+		if !slices.ContainsFunc(s.Profile, func(p Profil) bool { return p.ID == profil }) {
+			return ErrNieznanyProfil
+		}
+		if u.Blokada != nil {
+			return ErrJuzZablokowane
+		}
+		u.Blokada = &Blokada{Profil: profil, Od: time.Now().UTC().Truncate(time.Second)}
+		return nil
+	})
+}
+
+func (m *Magazyn) Wylacz(urzadzenie string) error {
+	return m.zmien(urzadzenie, func(_ *stan, u *Urzadzenie) error {
+		u.Blokada = nil
+		return nil
+	})
+}
+
+func (m *Magazyn) zmien(urzadzenie string, f func(*stan, *Urzadzenie) error) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	nowy := m.stan
+	nowy.Urzadzenia = slices.Clone(m.stan.Urzadzenia)
+	i := slices.IndexFunc(nowy.Urzadzenia, func(u Urzadzenie) bool { return u.ID == urzadzenie })
+	if i < 0 {
+		return ErrNieznaneUrzadzenie
+	}
+	if err := f(&nowy, &nowy.Urzadzenia[i]); err != nil {
+		return err
+	}
+	if err := m.zapisz(nowy); err != nil {
+		return err
+	}
+	m.stan = nowy
+	m.przelicz()
+	return nil
+}
+
+func (m *Magazyn) przelicz() {
+	profile := map[string]*resolver.Reguly{}
+	var wszystkie []string
+	for _, p := range m.stan.Profile {
+		domeny := append(m.uslugi.Domeny(p.Uslugi), p.Domeny...)
+		wszystkie = append(wszystkie, domeny...)
+		// Własny adres musi zawsze działać, inaczej nie dałoby się odblokować.
+		wyjatki := append(slices.Clone(p.Wyjatki), m.wlasnyHost)
+		profile[p.ID] = resolver.NoweReguly(append(domeny, m.uslugi.Obejscia()...), wyjatki)
+	}
+	m.reguly = map[string]*resolver.Reguly{}
+	for _, u := range m.stan.Urzadzenia {
+		if u.Blokada != nil {
+			m.reguly[u.ID] = profile[u.Blokada.Profil]
+		}
+	}
+	m.obserwowane = resolver.NoweReguly(append(wszystkie, m.uslugi.Obejscia()...), nil)
+}
+
+// zapisz podmienia plik jednym ruchem, więc przerwany zapis nie zniszczy poprzedniego stanu.
+func (m *Magazyn) zapisz(s stan) error {
+	dane, err := json.MarshalIndent(s, "", "  ")
+	if err != nil {
+		return err
+	}
+	katalog := filepath.Dir(m.sciezka)
+	tmp, err := os.CreateTemp(katalog, "stan-*.tmp") // CreateTemp nadaje uprawnienia 0600
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	_, err = tmp.Write(dane)
+	if err == nil {
+		err = tmp.Sync()
+	}
+	if err = errors.Join(err, tmp.Close()); err != nil {
+		return err
+	}
+	if err := os.Rename(tmp.Name(), m.sciezka); err != nil {
+		return err
+	}
+	if d, err := os.Open(katalog); err == nil {
+		d.Sync()
+		d.Close()
+	}
+	return nil
+}

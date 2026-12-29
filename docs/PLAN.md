@@ -1,6 +1,6 @@
 # Plan
 
-Status: **propozycja 3, czeka na akceptację**.
+Status: **zaakceptowany (wersja 3)**.
 Zastępuje poprzednie: bez Czasu przed ekranem i bez aplikacji na iPhone'a.
 
 ## Jak to działa
@@ -15,7 +15,7 @@ Zastępuje poprzednie: bez Czasu przed ekranem i bez aplikacji na iPhone'a.
 
 ```
 serwer/               Go: jeden program z resolverem i panelem
-  dns/                  DoH, reguły, przekazywanie zapytań
+  resolver/             DoH, reguły, przekazywanie zapytań
   blokada/              stan urządzeń, profile, wyjście awaryjne
   karta/                podpis SUN i licznik
   panel/                logowanie i strony WWW po polsku

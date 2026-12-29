@@ -1,0 +1,61 @@
+{
+  "uslugi": [
+    {
+      "id": "tiktok",
+      "nazwa": "TikTok",
+      "uwaga": "Część tych domen należy do ByteDance, więc CapCut też może przestać działać.",
+      "domeny": [
+        "tiktok.com", "tiktokv.com", "tiktokv.eu", "tiktokv.us", "tiktokw.eu", "tiktokw.us",
+        "tiktokcdn.com", "tiktokcdn-eu.com", "tiktokcdn-us.com", "tiktokeu-cdn.com", "tiktokrow-cdn.com",
+        "tiktok-row.net", "tiktokd.net", "tiktokd.org", "tiktokstaticb.com", "tiktokvapp.com",
+        "tiktokshop.com", "tiktokglobalshopv.com", "tiktok-minis.com", "tiktokminis.us", "tik-tokapi.com",
+        "ttwstatic.com", "ttlivecdn.com", "ttcdn-us.com", "ttoverseaus.net", "muscdn.com", "musical.ly",
+        "ibyteimg.com", "ibytedtos.com", "byteoversea.com",
+        "tiktokcdn.com.akamaized.net", "p16-tiktokcdn-com.akamaized.net", "tiktokcdn.com.edgesuite.net",
+        "tiktokcdn-us.com.edgesuite.net", "tiktokv.com.edgekey.net", "tiktokv.com.edgesuite.net"
+      ]
+    },
+    {
+      "id": "instagram",
+      "nazwa": "Instagram",
+      "uwaga": "Nie obejmuje Threads.",
+      "domeny": ["instagram.com", "cdninstagram.com", "ig.me", "igcdn.com", "igsonar.com", "igtv.com"]
+    },
+    {
+      "id": "facebook",
+      "nazwa": "Facebook",
+      "uwaga": "Blokuje też Messengera i logowanie przez Facebooka na innych stronach.",
+      "domeny": [
+        "facebook.com", "facebook.net", "fb.com", "fb.me", "fb.gg", "fb.watch", "fbcdn.net", "fbcdn.com",
+        "fbsbx.com", "fbsbx.net", "messenger.com", "m.me"
+      ]
+    },
+    {
+      "id": "youtube",
+      "nazwa": "YouTube",
+      "uwaga": "Blokuje też YouTube Music i filmy osadzone na innych stronach.",
+      "domeny": [
+        "youtube.com", "youtube.pl", "youtu.be", "youtube-nocookie.com", "youtubekids.com", "youtube.googleapis.com",
+        "youtubei.googleapis.com", "youtube-ui.l.google.com", "googlevideo.com", "ytimg.com",
+        "yt3.ggpht.com", "yt4.ggpht.com", "yt3.googleusercontent.com"
+      ]
+    },
+    {
+      "id": "x",
+      "nazwa": "X (Twitter)",
+      "domeny": [
+        "x.com", "twitter.com", "t.co", "twimg.com", "twttr.com", "twttr.net", "twtrdns.net",
+        "tweetdeck.com", "periscope.tv", "pscp.tv", "twitter.map.fastly.net"
+      ]
+    }
+  ],
+  "obejscia": {
+    "uwaga": "Serwery DNS, przez które przeglądarka mogłaby ominąć blokadę. Blokowane zawsze, gdy trwa blokada.",
+    "domeny": [
+      "dns.google", "dns.google.com", "cloudflare-dns.com", "one.one.one.one", "dns.quad9.net", "dns10.quad9.net",
+      "dns11.quad9.net", "dns.nextdns.io", "doh.opendns.com", "doh.familyshield.opendns.com",
+      "dns.adguard-dns.com", "unfiltered.adguard-dns.com", "dns.adguard.com", "freedns.controld.com",
+      "dns.controld.com", "doh.cleanbrowsing.org", "dns.mullvad.net", "doh.dns.sb"
+    ]
+  }
+}
