@@ -1,13 +1,21 @@
-# Awaria DNS: jak przywrócić dostęp
+# Awaria serwera: jak odzyskać internet
 
-> **Jeszcze niesprawdzone z tą aplikacją.** Nazwy w Ustawieniach mogą się różnić
+> **Jeszcze niesprawdzone z tym projektem.** Nazwy w Ustawieniach mogą się różnić
 > między wersjami systemu.
 
-Awaria serwera powinna zablokować tylko domeny z list. Jeśli nie działa cały internet:
+## Co się stanie
 
-**iPhone:** Ustawienia → Ogólne → VPN, DNS i zarządzanie urządzeniem → DNS → Automatyczny.
+- **iOS 26 / macOS 26 i nowsze:** profil pozwala wrócić do zwykłego DNS. Internet powinien
+  działać, ale blokada w tym czasie nie działa.
+- **Starsze wersje:** strony przestaną się otwierać, aż wykonasz kroki poniżej.
 
-**Mac:** Ustawienia systemowe → Sieć → VPN i filtry → wyłącz lub usuń konfigurację DNS Zatrzask.
+## iPhone
 
-Jeśli to nie pomoże, usuń aplikację Zatrzask i uruchom urządzenie ponownie.
-Aplikacja na Macu nie używa System Extension, więc nie ma rozszerzenia do usuwania.
+1. Ustawienia → Ogólne → VPN i zarządzanie urządzeniem → DNS → **Automatyczny**.
+2. Jeśli to nie pomoże, w tym samym miejscu usuń profil Zatrzask.
+
+## Mac
+
+1. Ustawienia systemowe → Sieć → VPN i filtry → wyłącz DNS Zatrzask.
+2. Jeśli to nie pomoże: Ustawienia systemowe → Ogólne → Zarządzanie urządzeniem → usuń
+   profil Zatrzask.

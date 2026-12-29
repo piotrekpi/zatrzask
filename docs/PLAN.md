@@ -1,66 +1,68 @@
 # Plan
 
-Status: **propozycja 2 (blokowanie przez DNS), czeka na akceptację**.
-
-Zmiana względem propozycji 1: strony blokuje własny serwer DNS, a nie filtr
-Network Extension na Macu. Serwer zastępuje też łączność przez sieć lokalną.
+Status: **propozycja 3, czeka na akceptację**.
+Zastępuje poprzednie: bez Czasu przed ekranem i bez aplikacji na iPhone'a.
 
 ## Jak to działa
 
-1. Na iPhonie i Macu jest konfiguracja szyfrowanego DNS (DoH). Kieruje do serwera
-   Zatrzasku **tylko domeny z list blokad** (`matchDomains`). Reszta internetu używa
-   zwykłego DNS.
-2. Blokada włączona: serwer odpowiada, że domena nie istnieje.
-   Blokada wyłączona: serwer podaje prawdziwy adres z krótkim czasem ważności.
-3. Aplikacje na iPhonie blokuje Czas przed ekranem (ManagedSettings). Programy na Macu
-   zamyka Strażnik.
-4. Po skanie karty iPhone podpisuje polecenie odblokowania, a serwer sprawdza podpis.
+1. Profil `.mobileconfig` kieruje cały DNS urządzenia na jego tajny adres DoH.
+2. Gdy blokada jest włączona, serwer dla domen z list i ich subdomen zwraca `0.0.0.0` / `::`,
+   a na zapytania HTTPS (65) pustą odpowiedź. Resztę przekazuje do zewnętrznego resolvera.
+3. Przyłożenie karty NTAG 424 DNA otwiera na iPhonie jednorazowy, podpisany adres.
+4. Serwer sprawdza podpis i licznik, a strona pyta: telefon, Mac czy oba.
 
 ## Struktura
 
 ```
-Zatrzask.xcodeproj
-Serwer/               serwer DNS (DoH) i stan blokad, w kontenerze
-Wspolne/              pakiet Swift dla obu aplikacji
-  Uslugi/uslugi.json    paczki domen
-  Protokol/             podpisy, szyfrowanie, parowanie
-  Awaryjne/             licznik 3/miesiąc i 10 minut
-  Tests/
-iPhone/
-  Aplikacja/            profile, NFC, parowanie, ustawienia DNS
-  EkranBlokady/         rozszerzenie: wygląd blokady
-  Monitor/              rozszerzenie: odliczanie w tle
-Mac/
-  Aplikacja/            pasek menu, listy, kod QR, ustawienia DNS
-  Straznik/             zamyka programy, startuje z systemem
-docs/
+serwer/               Go: jeden program z resolverem i panelem
+  dns/                  DoH, reguły, przekazywanie zapytań
+  blokada/              stan urządzeń, profile, wyjście awaryjne
+  karta/                podpis SUN i licznik
+  panel/                logowanie i strony WWW po polsku
+  mobileconfig/         profile dla iPhone'a i Maca
+  uslugi.json           domeny TikToka, Instagrama, Facebooka, YouTube i X
+  Dockerfile
+mac/                  Swift: aplikacja w pasku menu, budowana skryptem
+docs/                 instrukcje: hosting, profile, karta, testy, awaria
 ```
 
 ## Etapy
 
-- [ ] **1. iPhone** - serwer DNS, profile, paczki, własne domeny, włączanie blokady
-- [ ] **2. NFC** - karta główna i zapasowa, wyłączanie po skanie
-- [ ] **3. Mac** - ustawienia DNS, zamykanie programów, pasek menu
-- [ ] **4. Połączenie** - parowanie QR, włączanie i odblokowanie Maca z telefonu
-- [ ] **5. Zabezpieczenia** - restart, wyjście awaryjne, blokada edycji, testy awarii
+- [ ] **1. Resolver** - DoH, tajne adresy, reguły, testy, wdrożenie na Railway
+- [ ] **2. Panel** - logowanie, usługi, własne domeny, wyjątki, profile, blokada
+- [ ] **3. Profile** - `.mobileconfig` dla iPhone'a i Maca
+- [ ] **4. NFC** - SUN, licznik, strona odblokowania, wyjście awaryjne
+- [ ] **5. Mac** - aplikacja w pasku menu
 
-Po każdym etapie powstaje instrukcja testu na prawdziwych urządzeniach.
-Etapy 1 i 3 mają wyłącznik testowy tylko w wersji Debug. Znika on po etapach 2 i 4.
+Po każdym etapie powstaje instrukcja testu. Do etapu 4 blokadę można wyłączyć
+zmienną `TRYB_TESTOWY` na serwerze. Potem ten wyłącznik znika z kodu.
 
 ## Decyzje projektowe
 
-- **Odblokowanie.** Serwer wydaje jednorazowe, krótko ważne wyzwanie, a iPhone je
-  podpisuje. Mac nie ma klucza, którym mógłby odblokować się sam.
-- **Potwierdzenie.** iPhone osobno pokazuje, czy serwer odblokował strony i czy Mac
-  potwierdził odblokowanie programów. Brak odpowiedzi nigdy nie wygląda jak sukces.
-- **Awaria serwera.** Nie działają tylko domeny z list, reszta internetu działa.
-- **Dostęp.** Każde urządzenie ma własny tajny adres DoH, więc obcy nie używają serwera.
-- **Wyjście awaryjne.** Każde urządzenie ma własne 3 użycia w miesiącu i 10 minut
-  oczekiwania. Działa także bez serwera.
+- **Stan** jest tylko na serwerze, osobno dla telefonu i Maca, w pliku na trwałym dysku.
+- **Podczas blokady** reguły można zaostrzać, ale nie łagodzić. Dotyczy to też profili,
+  wyjątków, kart i tajnych adresów.
+- **Adres z karty** jest zużywany przy pierwszym otwarciu. Potem przeglądarka ma 2 minuty
+  na wybór, co odblokować.
+- **Aplikacja na Maca** ma własny token: może czytać stan i włączać blokadę, nic więcej.
+- **Wyjście awaryjne** jest w panelu: łącznie 3 użycia w miesiącu, po 10 minutach.
+  Czas liczy serwer, więc zmiana zegara w telefonie nic nie daje.
+- **Prywatność.** Zapytań nie zapisujemy. Zostaje tylko godzina ostatniego kontaktu
+  urządzenia, żeby wykryć wyłączony DNS.
+- **Dostęp.** Bez poprawnego tajnego adresu resolver odmawia odpowiedzi. Dodatkowo
+  działa limit zapytań.
+
+## Klucze
+
+| Sekret | Gdzie |
+|---|---|
+| Klucze AES karty | menedżer haseł i zapieczętowana zmienna w Railway |
+| Hasło do panelu | menedżer haseł; na serwerze tylko skrót |
+| Tajne adresy DoH | w profilach na urządzeniach i na dysku serwera |
+
+Żaden sekret nie trafia do repo.
 
 ## Otwarte pytania
 
-1. Gdzie stanie serwer: gotowy hosting z HTTPS czy VPS z własną domeną.
-2. Wersje iOS, macOS i Xcode (domyślnie: minimum iOS 17 i macOS 14).
-3. Rodzaj karty NFC (zalecana naklejka NTAG213 lub NTAG215).
-4. Czy Mac pozwala włączyć blokadę przed sparowaniem z iPhone'em (propozycja: nie).
+1. Wersje iOS i macOS.
+2. Model iPhone'a (odczyt karty bez aplikacji: XS lub nowszy).
