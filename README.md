@@ -8,4 +8,5 @@ Bez płatnego konta Apple Developer.
 
 - [Plan i struktura projektu](docs/PLAN.md)
 - [Ograniczenia i wymagania](docs/OGRANICZENIA.md)
+- [Etap 1: testowanie i wdrożenie resolvera](docs/ETAP-1.md)
 - [Awaria serwera: jak odzyskać internet](docs/AWARIA.md)
