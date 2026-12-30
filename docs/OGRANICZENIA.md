@@ -17,7 +17,7 @@ Stan na grudzień 2026.
 - Zainstalowanie DNS innego, niezablokowanego urządzenia z panelu.
 - Aplikacje z własnym DNS lub stałymi adresami IP.
 - Otwarte połączenia i pamięć podręczna DNS: strona może jeszcze chwilę działać.
-- Właściciel serwera: ma dostęp do Railway, więc może zmienić kod lub zatrzymać usługę.
+- Właściciel serwera: ma dostęp do hostingu, więc może zmienić kod lub zatrzymać usługę.
 
 DNS widzi domenę, a nie podstronę. Nie zamyka też aplikacji: otworzą się, ale bez treści.
 
@@ -33,7 +33,9 @@ DNS widzi domenę, a nie podstronę. Nie zamyka też aplikacji: otworzą się, a
   Telefon musi być w użyciu, bez trybu samolotowego i z zamkniętym aparatem.
 - Do odblokowania telefon potrzebuje internetu.
 
-## Hosting (Railway)
+## Hosting
+
+Wybrany jest [własny VPS](VPS.md). Dla Railway:
 
 - [Plan Free usypia usługi](https://docs.railway.com/pricing/free-plan), więc się nie nadaje.
 - [Plan Hobby: 5 USD miesięcznie, w tym 5 USD zużycia](https://docs.railway.com/pricing/plans).

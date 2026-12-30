@@ -29,4 +29,4 @@ hosting. W domowej sieci DNS ustawia się ręcznie, a kroki są w panelu.
 
 Wbudowany „Prywatny DNS” przyjmuje samą nazwę serwera i łączy się na porcie 853. Railway
 [sam przydziela port](https://docs.railway.com/networking/tcp-proxy), więc to ustawienie nie zadziała.
-Dlatego potrzebna jest aplikacja. Intra zajmuje w telefonie miejsce VPN, więc nie działa razem z innym VPN.
+Na własnym VPS byłoby to możliwe, ale serwer jeszcze tego nie obsługuje. Dlatego potrzebna jest aplikacja. Intra zajmuje w telefonie miejsce VPN, więc nie działa razem z innym VPN.

@@ -10,6 +10,7 @@ Bez płatnego konta Apple Developer.
 - [Ograniczenia i wymagania](docs/OGRANICZENIA.md)
 - **[Uruchom na swoim Macu](docs/LOKALNIE.md)**
 - **[Wdrożenie na VPS](docs/VPS.md)**
+- **[Wdrożenie na własny VPS](docs/VPS.md)**
 - [Urządzenia i instalatory](docs/URZADZENIA.md)
 - [Etap 1: testowanie i wdrożenie resolvera](docs/ETAP-1.md)
 - [Awaria serwera: jak odzyskać internet](docs/AWARIA.md)

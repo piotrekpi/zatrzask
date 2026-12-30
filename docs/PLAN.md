@@ -31,7 +31,7 @@ docs/                 instrukcje: hosting, profile, karta, testy, awaria
 
 ## Etapy
 
-- [ ] **1. Resolver** - DoH, tajne adresy, reguły, testy, wdrożenie na Railway
+- [ ] **1. Resolver** - DoH, tajne adresy, reguły, testy, wdrożenie na [VPS](VPS.md)
 - [ ] **2. Panel** - logowanie, usługi, własne domeny, wyjątki, profile, blokada
 - [ ] **3. Urządzenia** - dowolna liczba, osobne profile, [instalatory](URZADZENIA.md) dla iOS, macOS, Windows i Androida
 - [ ] **4. NFC** - SUN, licznik, strona odblokowania, wyjście awaryjne
@@ -59,7 +59,7 @@ zmienną `TRYB_TESTOWY` na serwerze. Potem ten wyłącznik znika z kodu.
 
 | Sekret | Gdzie |
 |---|---|
-| Klucze AES karty | menedżer haseł i zapieczętowana zmienna w Railway |
+| Klucze AES karty | menedżer haseł i plik na serwerze dostępny tylko dla roota |
 | Hasło do panelu | menedżer haseł; na serwerze tylko skrót |
 | Tajne adresy DoH | w profilach na urządzeniach i na dysku serwera |
 
