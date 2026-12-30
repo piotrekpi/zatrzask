@@ -110,7 +110,7 @@ func zbuduj(k konfiguracja) (*program, error) {
 	}
 	p := &panel.Panel{
 		Magazyn: m, Uslugi: uslugi, Skrot: bytes.TrimSpace(skrot),
-		HTTPS: k.host != "", Testowy: k.kodTestowy != "", Lokalny: k.lokalny != "",
+		HTTPS: k.host != "", Testowy: k.kodTestowy != "",
 	}
 	strony, err := p.Handler()
 	if err != nil {

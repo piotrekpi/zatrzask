@@ -156,6 +156,9 @@ func TestProfilWPanelu(t *testing.T) {
 		t.Errorf("zła domena: %d", w.Code)
 	}
 	k.wyslij("POST", "/blokada", wlacz)
+	if tresc := k.wyslij("GET", "/profile/nauka", nil).Body.String(); strings.Count(tresc, " checked disabled>") != 5 {
+		t.Error("usługi aktywnego profilu powinny być zamknięte")
+	}
 	if w := k.wyslij("POST", "/profile/zapisz", url.Values{"id": {"nauka"}, "nazwa": {"Nauka"}}); w.Code != 400 {
 		t.Errorf("złagodzenie aktywnego profilu: %d", w.Code)
 	}

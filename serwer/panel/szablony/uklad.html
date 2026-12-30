@@ -3,20 +3,32 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light dark">
   <title>{{template "tytul" .}} · Zatrzask</title>
   <link rel="icon" href="/statyczne/ikona.svg">
   <link rel="stylesheet" href="/statyczne/styl.css">
   <script src="/statyczne/panel.js" defer></script>
 </head>
-<body>{{template "tresc" .}}</body>
+<body>
+{{template "tresc" .}}
+<dialog id="okno" aria-labelledby="okno-tytul">
+  <h2 id="okno-tytul"></h2>
+  <p id="okno-opis"></p>
+  <div class="przyciski">
+    <button type="button" data-okno="nie">Anuluj</button>
+    <button type="button" data-okno="tak" class="glowny"></button>
+  </div>
+</dialog>
+</body>
 </html>{{end}}
 
 {{define "menu"}}<header class="gora">
-  <a class="znak" href="/"><img src="/statyczne/ikona.svg" alt="" width="28" height="28">Zatrzask</a>
+  <a class="znak" href="/" aria-label="Zatrzask, strona główna"><img src="/statyczne/ikona.svg" alt="" width="32" height="32"><span>Zatrzask</span></a>
   <nav>
-    <a href="/">Blokada</a>
-    <a href="/profile">Profile</a>
-    <form method="post" action="/wyloguj"><button class="link">Wyloguj</button></form>
+    <a href="/"{{if eq . "blokada"}} aria-current="page"{{end}}>Blokada</a>
+    <a href="/profile"{{if eq . "profile"}} aria-current="page"{{end}}>Profile</a>
+    <form method="post" action="/wyloguj"><button>Wyloguj</button></form>
   </nav>
 </header>{{end}}
+
+{{define "strzalka"}}<svg class="strzalka" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>{{end}}

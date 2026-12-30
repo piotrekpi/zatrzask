@@ -43,7 +43,6 @@ type Panel struct {
 	Skrot   []byte // skrót bcrypt hasła
 	HTTPS   bool   // serwer jest publiczny i stoi za HTTPS
 	Testowy bool   // pokazuje wyłącznik testowy (do usunięcia po etapie 4)
-	Lokalny bool
 
 	szablony map[string]*template.Template
 	mu       sync.Mutex
@@ -218,11 +217,12 @@ type widokUrzadzenia struct {
 }
 
 type widokGlowny struct {
-	Urzadzenia          []widokUrzadzenia
-	Profile             []blokada.Profil
-	Wolne, Zajete       bool // czy jest co włączyć / czy coś jest zablokowane
-	Testowy, Lokalny    bool
-	Komunikat, Problemy string
+	Urzadzenia  []widokUrzadzenia
+	Profile     []wierszProfilu
+	Zablokowane string // np. "iPhone i Mac"; puste, gdy nic nie jest zablokowane
+	Wolne       bool   // jest jeszcze co zablokować
+	Testowy     bool
+	Problem     string
 }
 
 func (p *Panel) glowna(w http.ResponseWriter, r *http.Request) {
@@ -230,16 +230,17 @@ func (p *Panel) glowna(w http.ResponseWriter, r *http.Request) {
 }
 
 func (p *Panel) pokazGlowna(w http.ResponseWriter, status int, problem string) {
-	v := widokGlowny{Profile: p.Magazyn.Profile(), Testowy: p.Testowy, Lokalny: p.Lokalny, Problemy: problem}
+	v := widokGlowny{Profile: p.wierszeProfili(), Testowy: p.Testowy, Problem: problem}
+	var zablokowane []string
 	for _, s := range p.Magazyn.Statusy() {
-		u := widokUrzadzenia{ID: s.ID, Nazwa: s.Nazwa, Kontakt: "nie pyta tego serwera"}
-		if !s.Kontakt.IsZero() {
-			temu := time.Since(s.Kontakt)
+		u := widokUrzadzenia{ID: s.ID, Nazwa: s.Nazwa, Kontakt: "Nie łączy się z Zatrzaskiem"}
+		if temu := time.Since(s.Kontakt); !s.Kontakt.IsZero() {
 			u.Polaczone = temu < 15*time.Minute
-			u.Kontakt = "ostatni kontakt: " + opisCzasu(temu)
+			u.Kontakt = "Ostatnie połączenie " + opisCzasu(temu)
 		}
 		if s.Blokada != nil {
-			u.Zablokowane, v.Zajete = true, true
+			u.Zablokowane = true
+			zablokowane = append(zablokowane, s.Nazwa)
 			u.Od = opisCzasu(time.Since(s.Blokada.Od))
 			for _, x := range v.Profile {
 				if x.ID == s.Blokada.Profil {
@@ -251,6 +252,7 @@ func (p *Panel) pokazGlowna(w http.ResponseWriter, status int, problem string) {
 		}
 		v.Urzadzenia = append(v.Urzadzenia, u)
 	}
+	v.Zablokowane = strings.Join(zablokowane, " i ")
 	p.pokaz(w, status, "glowna", v)
 }
 
@@ -289,36 +291,42 @@ type widokProfilu struct {
 	Uslugi          []blokada.Usluga
 	Domeny, Wyjatki string
 	Uzywany         bool
+	Zamkniete       []string // usługi, których nie można teraz wyłączyć
 	Problem         string
 }
 
-func (p *Panel) profile(w http.ResponseWriter, r *http.Request) {
-	type wiersz struct {
-		blokada.Profil
-		Uzywany bool
-		Opis    string
-	}
-	var v []wiersz
+type wierszProfilu struct {
+	blokada.Profil
+	Uzywany bool
+	Opis    string
+}
+
+func (p *Panel) wierszeProfili() []wierszProfilu {
+	var v []wierszProfilu
 	for _, x := range p.Magazyn.Profile() {
-		var nazwy []string
+		var czesci []string
 		for _, u := range p.Uslugi.Lista() {
 			if slices.Contains(x.Uslugi, u.ID) {
-				nazwy = append(nazwy, u.Nazwa)
+				czesci = append(czesci, u.Nazwa)
 			}
 		}
 		if len(x.Domeny) > 0 {
-			nazwy = append(nazwy, fmt.Sprintf("własne domeny: %d", len(x.Domeny)))
+			czesci = append(czesci, fmt.Sprintf("własne domeny: %d", len(x.Domeny)))
 		}
 		if len(x.Wyjatki) > 0 {
-			nazwy = append(nazwy, fmt.Sprintf("wyjątki: %d", len(x.Wyjatki)))
+			czesci = append(czesci, fmt.Sprintf("wyjątki: %d", len(x.Wyjatki)))
 		}
-		opis := strings.Join(nazwy, ", ")
+		opis := strings.Join(czesci, ", ")
 		if opis == "" {
-			opis = "nic nie blokuje"
+			opis = "Nic nie blokuje"
 		}
-		v = append(v, wiersz{x, p.Magazyn.Uzywany(x.ID), opis})
+		v = append(v, wierszProfilu{x, p.Magazyn.Uzywany(x.ID), opis})
 	}
-	p.pokaz(w, http.StatusOK, "profile", v)
+	return v
+}
+
+func (p *Panel) profile(w http.ResponseWriter, r *http.Request) {
+	p.pokaz(w, http.StatusOK, "profile", p.wierszeProfili())
 }
 
 func (p *Panel) nowyProfil(w http.ResponseWriter, r *http.Request) {
@@ -340,10 +348,16 @@ func (p *Panel) profil(w http.ResponseWriter, r *http.Request) {
 		p.pokaz(w, http.StatusNotFound, "blad", "Nie ma takiego profilu.")
 		return
 	}
-	p.pokaz(w, http.StatusOK, "profil", widokProfilu{
-		Profil: x, Uslugi: p.Uslugi.Lista(), Uzywany: p.Magazyn.Uzywany(x.ID),
-		Domeny: strings.Join(x.Domeny, "\n"), Wyjatki: strings.Join(x.Wyjatki, "\n"),
-	})
+	p.pokazProfil(w, http.StatusOK, x, strings.Join(x.Domeny, "\n"), strings.Join(x.Wyjatki, "\n"), "")
+}
+
+func (p *Panel) pokazProfil(w http.ResponseWriter, status int, x blokada.Profil, domeny, wyjatki, problem string) {
+	v := widokProfilu{Profil: x, Uslugi: p.Uslugi.Lista(), Domeny: domeny, Wyjatki: wyjatki, Problem: problem}
+	if v.Uzywany = p.Magazyn.Uzywany(x.ID); v.Uzywany {
+		zapisany, _ := p.znajdzProfil(x.ID)
+		v.Zamkniete = zapisany.Uslugi
+	}
+	p.pokaz(w, status, "profil", v)
 }
 
 func (p *Panel) zapiszProfil(w http.ResponseWriter, r *http.Request) {
@@ -358,10 +372,7 @@ func (p *Panel) zapiszProfil(w http.ResponseWriter, r *http.Request) {
 	}
 	_, err := p.Magazyn.ZapiszProfil(x)
 	p.poZmianie(w, r, err, "/profile", func(tresc string) {
-		p.pokaz(w, http.StatusBadRequest, "profil", widokProfilu{
-			Profil: x, Uslugi: p.Uslugi.Lista(), Uzywany: p.Magazyn.Uzywany(x.ID),
-			Domeny: f.Get("domeny"), Wyjatki: f.Get("wyjatki"), Problem: tresc,
-		})
+		p.pokazProfil(w, http.StatusBadRequest, x, f.Get("domeny"), f.Get("wyjatki"), tresc)
 	})
 }
 

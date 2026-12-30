@@ -1,10 +1,11 @@
 {{define "tytul"}}Logowanie{{end}}
-{{define "tresc"}}<main class="waski">
-  <h1 class="znak duzy"><img src="/statyczne/ikona.svg" alt="" width="44" height="44">Zatrzask</h1>
-  <form method="post" action="/logowanie" class="karta">
+{{define "tresc"}}<main class="logowanie">
+  <img src="/statyczne/ikona.svg" alt="" width="64" height="64">
+  <h1>Zatrzask</h1>
+  <form method="post" action="/logowanie">
     {{with .}}<p class="problem" role="alert">{{.}}</p>{{end}}
     <label for="haslo">Hasło</label>
     <input id="haslo" name="haslo" type="password" autocomplete="current-password" required autofocus>
-    <button class="glowny">Zaloguj</button>
+    <button class="glowny">Zaloguj się</button>
   </form>
 </main>{{end}}

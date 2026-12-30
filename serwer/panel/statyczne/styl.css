@@ -1,67 +1,113 @@
+/* Bursztyn znaczy zawsze to samo: zablokowane. */
 :root {
-  --tlo: #17191c; --karta: #212429; --linia: #363b42; --tekst: #eceae5; --cichy: #a5a9b0;
-  --akcent: #ffb224; --na-akcencie: #1d1503; --zle: #ff9b8a;
+  --tlo: #f3f4f6; --karta: #fff; --tekst: #15171b; --cichy: #5b616c; --linia: #e4e6ea; --ramka: #8b919c;
+  --tusz: #15171b; --na-tuszu: #fff; --zle: #b3261e; --zle-tlo: #fdeceb; --uwaga-tlo: #fff1d6;
+  --blok: #ffb224; --na-bloku: #201600; --szary: #8b919c;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --tlo: #111215; --karta: #1c1e22; --tekst: #f2f3f5; --cichy: #a3a9b4; --linia: #2c2f35; --ramka: #6d7480;
+    --tusz: #f2f3f5; --na-tuszu: #15171b; --zle: #ff9d94; --zle-tlo: #35201f; --uwaga-tlo: #33290f; --szary: #6d7480;
+  }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--tlo); color: var(--tekst); font: 17px/1.5 -apple-system, system-ui, "Segoe UI", sans-serif; }
-main { max-width: 640px; margin: 0 auto; padding: 24px 16px 64px; }
-main.waski { max-width: 380px; padding-top: 14vh; }
-h1 { font-size: 1.6rem; line-height: 1.2; margin: 0 0 20px; }
-h2 { font-size: 1.15rem; margin: 0; }
-p { margin: 4px 0; }
-a { color: var(--akcent); }
-:focus-visible { outline: 3px solid var(--akcent); outline-offset: 3px; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--tlo); color: var(--tekst); font: 17px/1.45 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 560px; margin: 0 auto; padding: 16px 16px 72px; }
+h1 { font-size: 1.75rem; line-height: 1.15; letter-spacing: -.02em; margin: 0; }
+h2 { font-size: 1.05rem; margin: 32px 0 10px; }
+p { margin: 0; }
+small { display: block; font-size: .9rem; color: var(--cichy); }
+strong { font-weight: 600; }
+:focus-visible { outline: 3px solid #3b82f6; outline-offset: 2px; }
+.ukryte { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-.gora { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 16px; max-width: 640px; margin: 0 auto; padding: 12px 16px; }
-.gora nav { display: flex; align-items: center; gap: 4px; margin-left: -10px; }
-.gora nav a, .link { padding: 10px; color: var(--cichy); text-decoration: none; background: none; border: 0; font: inherit; cursor: pointer; }
-.gora nav a:hover, .link:hover { color: var(--tekst); }
-.znak { display: flex; align-items: center; gap: 10px; color: var(--tekst); font-weight: 700; text-decoration: none; }
-.znak.duzy { justify-content: center; font-size: 2rem; }
+.gora { display: flex; justify-content: space-between; align-items: center; max-width: 560px; margin: 0 auto; padding: 14px 16px; }
+.znak { display: flex; align-items: center; gap: 10px; color: inherit; font-weight: 700; text-decoration: none; }
+.gora nav { display: flex; align-items: center; gap: 2px; margin-right: -12px; }
+.gora nav a, .gora nav button { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--cichy); font: inherit; text-decoration: none; cursor: pointer; }
+.gora nav a:hover, .gora nav button:hover { color: var(--tekst); }
+.gora nav [aria-current] { color: var(--tekst); font-weight: 600; }
 
-.karta { display: block; background: var(--karta); border: 1px solid var(--linia); border-radius: 14px; padding: 18px; color: inherit; text-decoration: none; }
-.naglowek { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 20px; }
-.naglowek h1 { margin: 0; }
-.lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-.lista a:hover { border-color: var(--cichy); }
-.lista p, .kontakt, .opis, small, .podpowiedz { color: var(--cichy); }
-.plakietka { background: var(--akcent); color: var(--na-akcencie); font-size: .8rem; border-radius: 6px; padding: 2px 8px; }
+.stan { display: flex; align-items: center; gap: 22px; padding: 28px 24px; border-radius: 22px; background: var(--karta); }
+.stan svg { flex: none; }
+.stan p { margin-top: 4px; font-size: 1.05rem; color: var(--cichy); }
+.stan .zamek { fill: var(--tusz); }
+.stan .skobel { fill: var(--szary); }
+.stan .rygiel { fill: var(--szary); }
+.stan.trwa { background: var(--blok); color: var(--na-bloku); }
+.stan.trwa p { color: inherit; }
+.stan.trwa .zamek, .stan.trwa .skobel, .stan.trwa .rygiel { fill: var(--na-bloku); }
+.stan.trwa .rygiel { transform: translateX(16px); animation: zatrzask .35s cubic-bezier(.3, 1.5, .6, 1); }
+@keyframes zatrzask { from { transform: none; } }
 
-.urzadzenia { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-.urzadzenie { margin: 0; font-weight: 400; }
-label.urzadzenie { cursor: pointer; }
-.wybor { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--linia); }
-.urzadzenie .stan { font-size: 1.5rem; font-weight: 700; margin: 6px 0 4px; }
-.kontakt, small, .opis { font-size: .9rem; }
-.kontakt.brak { color: var(--zle); }
-.zamkniete { background: var(--akcent); border-color: var(--akcent); color: var(--na-akcencie); }
-.zamkniete .kontakt, .zamkniete .kontakt.brak { color: inherit; }
-.zamkniete .kontakt.brak { font-weight: 700; }
+.grupa { list-style: none; margin: 0; padding: 0; background: var(--karta); border-radius: 18px; overflow: hidden; }
+.wiersz { display: flex; align-items: center; gap: 14px; min-height: 68px; margin: 0; padding: 12px 18px; color: inherit; font-weight: 400; text-decoration: none; }
+label.wiersz, a.wiersz { cursor: pointer; }
+.grupa > * + * { border-top: 1px solid var(--linia); }
+.grupa :focus-visible { outline-offset: -3px; }
+.przelacznik:focus-visible, .pole:focus-visible, [type=radio]:focus-visible { outline-offset: 2px !important; }
+a.wiersz:hover { background: color-mix(in srgb, var(--tekst) 4%, transparent); }
+.tekst { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ikona, .strzalka { flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.strzalka { color: var(--ramka); stroke-width: 2; }
+.ostrzezenie { color: var(--zle); }
+.plakietka { flex: none; padding: 4px 11px; border-radius: 99px; background: var(--blok); color: var(--na-bloku); font-size: .85rem; font-weight: 600; }
 
-label, legend { display: block; font-weight: 600; margin: 22px 0 6px; padding: 0; }
-.karta > label:first-child, .problem + label { margin-top: 0; }
-input:not([type=checkbox]), select, textarea { width: 100%; font: inherit; color: var(--tekst); background: var(--tlo); border: 1px solid #6b727c; border-radius: 10px; padding: 12px; }
-textarea { font-family: ui-monospace, Menlo, monospace; font-size: 1rem; resize: vertical; }
-.opis { margin: 0 0 8px; }
-fieldset { border: 0; margin: 22px 0 0; padding: 0; }
-.usluga { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 0; padding: 14px 0; border-bottom: 1px solid var(--linia); cursor: pointer; font-weight: 400; }
-legend { margin: 0; }
-.usluga small { display: block; }
-
-.przelacznik { appearance: none; flex: none; width: 52px; height: 32px; margin: 0; border-radius: 16px; background: #6b727c; position: relative; cursor: pointer; transition: background .15s; }
-.przelacznik::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform .15s; }
-.przelacznik:checked { background: var(--akcent); }
+.przelacznik { appearance: none; flex: none; position: relative; width: 52px; height: 32px; margin: 0; border-radius: 16px; background: var(--szary); cursor: pointer; transition: background .15s; }
+.przelacznik::after { content: ""; position: absolute; inset: 3px auto auto 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.przelacznik:checked { background: var(--blok); }
 .przelacznik:checked::after { transform: translateX(20px); }
+.przelacznik:disabled { opacity: .55; cursor: not-allowed; }
+[type=radio] { appearance: none; flex: none; width: 26px; height: 26px; margin: 0; border: 2px solid var(--ramka); border-radius: 50%; cursor: pointer; }
+.pole { appearance: none; flex: none; display: grid; place-items: center; width: 26px; height: 26px; margin: 0; border: 2px solid var(--ramka); border-radius: 8px; cursor: pointer; }
+.pole:checked { border-color: var(--tusz); background: var(--tusz); }
+.pole:checked::after { content: ""; width: 7px; height: 13px; margin-top: -3px; border: solid var(--na-tuszu); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg); }
+[type=radio]:checked { border: 8px solid var(--tusz); }
 
-button, .przycisk { font: inherit; font-weight: 600; min-height: 44px; padding: 10px 18px; border-radius: 10px; border: 1px solid var(--linia); background: var(--karta); color: var(--tekst); cursor: pointer; text-decoration: none; }
-button:disabled { opacity: .5; cursor: default; }
-.glowny { width: 100%; margin-top: 24px; min-height: 60px; font-size: 1.2rem; border-color: var(--akcent); background: var(--akcent); color: var(--na-akcencie); }
-.glowny:hover { filter: brightness(1.08); }
-.usun { margin-top: 32px; color: var(--zle); background: none; }
-.testowe { margin-top: 40px; border-style: dashed; }
-.testowe button { margin-top: 12px; background: var(--tlo); }
-.podpowiedz { text-align: center; margin-top: 24px; }
-.problem, .uwaga { border: 1px solid; border-radius: 10px; padding: 12px 14px; margin: 0 0 16px; }
-.problem { color: var(--zle); }
-.uwaga { color: var(--akcent); }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+form > label:not(.wiersz) { display: block; margin: 32px 0 10px; font-size: 1.05rem; font-weight: 600; }
+.opis { margin: -6px 0 10px; font-size: .95rem; color: var(--cichy); }
+input:not([type=checkbox], [type=radio]), textarea { width: 100%; padding: 14px 16px; border: 1px solid var(--ramka); border-radius: 14px; background: var(--karta); color: inherit; font: inherit; }
+textarea { display: block; resize: vertical; }
+details { margin-top: 24px; }
+summary { display: flex; align-items: center; gap: 6px; min-height: 44px; margin-left: -4px; font-size: 1.05rem; font-weight: 600; list-style: none; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+details[open] .strzalka { transform: rotate(90deg); }
+details .opis { margin-top: 0; }
+
+button, .przycisk { display: inline-flex; justify-content: center; align-items: center; min-height: 46px; padding: 10px 20px; border: 1px solid var(--ramka); border-radius: 14px; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+.glowny { border-color: var(--tusz); background: var(--tusz); color: var(--na-tuszu); }
+.duzy { width: 100%; min-height: 60px; margin-top: 28px; border-radius: 18px; font-size: 1.15rem; }
+.usuwanie { margin-top: 16px; text-align: center; }
+.usun { border-color: transparent; color: var(--zle); }
+
+.naglowek { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 8px 0 20px; }
+.wstecz { display: inline-flex; align-items: center; min-height: 44px; margin-left: -4px; color: var(--cichy); text-decoration: none; }
+.wstecz .strzalka { transform: rotate(180deg); }
+.wstecz + h1 { margin-top: 4px; }
+.problem, .uwaga { margin: 16px 0 0; padding: 14px 18px; border-radius: 14px; }
+.problem { background: var(--zle-tlo); color: var(--zle); }
+.uwaga { background: var(--uwaga-tlo); }
+main > .problem + .przycisk { margin-top: 20px; }
+.testowe, .podpowiedz { margin-top: 32px; text-align: center; color: var(--cichy); }
+.testowe button { width: 100%; color: var(--tekst); }
+.testowe p { margin-top: 10px; font-size: .9rem; }
+
+.logowanie { max-width: 360px; padding-top: 16vh; text-align: center; }
+.logowanie h1 { margin-top: 16px; }
+.logowanie form { text-align: left; }
+.logowanie .glowny { width: 100%; min-height: 54px; margin-top: 16px; }
+
+dialog { width: min(400px, calc(100% - 32px)); padding: 26px; border: 0; border-radius: 22px; background: var(--karta); color: var(--tekst); }
+dialog::backdrop { background: rgb(0 0 0 / .5); }
+dialog h2 { margin: 0 0 8px; font-size: 1.35rem; overflow-wrap: anywhere; }
+dialog p { color: var(--cichy); }
+.przyciski { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 24px; }
+
+@media (max-width: 440px) {
+  .znak span { display: none; }
+  .stan { gap: 16px; padding: 24px 18px; }
+  .stan svg { width: 72px; height: 48px; }
+  h1 { font-size: 1.55rem; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

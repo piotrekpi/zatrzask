@@ -3,9 +3,6 @@
 Bez hostingu i bez kosztów. Mac i iPhone naprawdę korzystają z tego DNS, dopóki okno
 Terminala jest otwarte.
 
-> Skrypt testowałem na Linuksie z bash 3.2 i atrapami poleceń macOS. Na prawdziwym Macu
-> jeszcze nie był uruchamiany.
-
 ## Uruchomienie
 
 1. Zainstaluj [Go](https://go.dev/dl/) (instalator dla macOS).
@@ -29,7 +26,7 @@ i wybierz **Automatycznie**, inaczej ta sieć przestanie działać na telefonie.
 
 ## Co sprawdzić
 
-- [ ] Panel pokazuje przy urządzeniu „DNS: ostatni kontakt: przed chwilą”.
+- [ ] Panel pokazuje przy urządzeniu „Połączony”.
 - [ ] Włączam blokadę, czekam minutę: tiktok.com i instagram.com się nie otwierają, a wikipedia.org tak.
 - [ ] Aplikacje TikTok i Instagram na iPhonie nie wczytują nowych treści.
 - [ ] Aktywnego profilu nie da się złagodzić.
