@@ -1,69 +1,54 @@
-# Wdrożenie na własny VPS
+# Wdrożenie na VPS
 
-Program buduje Twój Mac i wysyła go na serwer przez SSH. VPS nie potrzebuje dostępu do repo.
+Skrypt uruchamiasz na Macu. Buduje program, wysyła go przez SSH i włącza usługę `zatrzask`.
+Tym samym poleceniem później aktualizujesz: hasło, profile i trwająca blokada zostają.
 
-> Sprawdzone na Debianie 12 i Ubuntu 24.04 w kontenerach, z testowym certyfikatem. Na prawdziwym
-> VPS i z certyfikatem Let's Encrypt jeszcze nie.
+> Sprawdzone na serwerze testowym z Debianem 12. Na prawdziwym Mikrusie jeszcze nie.
 
-## Czego potrzebujesz
+## Mikrus
 
-- VPS z Debianem 12+ albo Ubuntu 24.04+, publicznym adresem IPv4 i wolnymi portami 80 i 443.
-  Jeśli działa tam już inna strona, instalator przerwie pracę i niczego nie zmieni.
-- Domeny lub subdomeny. U sprzedawcy domeny dodaj rekord:
-
-| Typ | Nazwa | Wartość |
-|---|---|---|
-| A | `dns` | adres IP Twojego VPS |
-
-  Nie dodawaj rekordu AAAA. W Cloudflare wyłącz przy nim pomarańczową chmurkę.
-- Go na Macu (jest już, jeśli działa u Ciebie wersja lokalna).
-
-## Instalacja
-
-Na Macu, z własnym użytkownikiem, adresem i domeną:
+Potrzebne: Go na Macu i dane SSH z panelu Mikrusa.
 
 ```bash
-./zatrzask/narzedzia/wdroz.sh root@ADRES-IP dns.twojadomena.pl
+./zatrzask/Wdroz-na-serwer.command root@NAZWA.mikrus.xyz PORT_SSH
 ```
 
-Skrypt zapyta o hasło do SSH (jeśli nie używasz klucza) i o nowe hasło do panelu. Na końcu
-uruchomi test i poda adres panelu. Certyfikat HTTPS odnawia się sam.
+Skrypt poprosi o hasło do serwera i o ustalenie hasła do panelu. Użyje portu 20000 + numer serwera
+i [darmowej subdomeny z HTTPS](https://wiki.mikr.us/darmowa_subdomena_dla_vps/), np. `abc123-20123.wykr.es`.
+Na koniec sam sprawdzi blokowanie.
 
-Port SSH inny niż 22: dopisz na początku np. `PORT_SSH=2222 `.
+## Inny serwer
 
-Serwer zaczyna z czystą listą urządzeń. Profile i urządzenia z wersji lokalnej dodaj jeszcze raz.
-
-## Aktualizacja
+Podaj też port i domenę. HTTPS musi już obsługiwać np. Caddy lub nginx, który przekazuje ruch na ten port
+i ustawia nagłówek `X-Real-IP`.
 
 ```bash
-git -C zatrzask pull
+./zatrzask/Wdroz-na-serwer.command root@SERWER 22 8080 dns.przyklad.pl
 ```
 
-```bash
-./zatrzask/narzedzia/wdroz.sh root@ADRES-IP
-```
+## Co jest na serwerze
 
-Hasło, profile, urządzenia i trwająca blokada zostają.
-
-## Przydatne polecenia na VPS
-
-| Co | Polecenie (jako root) |
+| Ścieżka | Zawartość |
 |---|---|
-| Czy działa | `systemctl status zatrzask caddy` |
-| Ostatnie błędy | `journalctl -u zatrzask -u caddy -n 50` |
-| Nowe hasło do panelu | `rm /var/lib/zatrzask/haslo`, a potem aktualizacja |
-| Kopia zapasowa | skopiuj `/var/lib/zatrzask` (zawiera tajne adresy) |
+| `/opt/zatrzask` | program i instalator dla Windows |
+| `/etc/zatrzask.env` | ustawienia, skrót hasła do panelu, kod testowy |
+| `/var/lib/zatrzask` | urządzenia, profile i stan blokady |
 
-Aktualizacje systemu na VPS są po Twojej stronie.
-
-## Usuwanie
-
-Najpierw odinstaluj Zatrzask na wszystkich urządzeniach, bo inaczej mogą stracić internet. Potem na VPS:
+Logi (bez pytanych domen):
 
 ```bash
-systemctl disable --now zatrzask caddy
+journalctl -u zatrzask -n 50
 ```
 
+Usunięcie z serwera. Najpierw odinstaluj DNS na urządzeniach:
+
 ```bash
-rm -r /etc/zatrzask.env /etc/systemd/system/zatrzask.service /usr/local/lib/zatrzask /var/lib/zatrzask
+systemctl disable --now zatrzask && rm -rf /opt/zatrzask /etc/zatrzask.env /etc/systemd/system/zatrzask.service /var/lib/zatrzask
 ```
+
+## Bezpieczeństwo
+
+- Hasło do SSH zmienisz na serwerze poleceniem `passwd`. Nikomu go nie podawaj, także w czacie.
+- Szyfrowanie kończy się na serwerach Mikrusa i Cloudflare, więc technicznie mogą one widzieć pytane domeny.
+- Port Zatrzasku jest dostępny także bez HTTPS. Panel otwieraj tylko przez adres `https://`.
+- Aktualizacje systemu na VPS są po Twojej stronie.

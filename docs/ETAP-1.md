@@ -6,8 +6,6 @@ Test na własnym Macu opisuje [LOKALNIE.md](LOKALNIE.md).
 
 ## Wdrożenie na Railway
 
-To alternatywa dla [własnego VPS](VPS.md).
-
 Wymaga planu Hobby. Ustawienia usługi:
 
 | Ustawienie | Wartość |
