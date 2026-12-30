@@ -2,6 +2,7 @@ package panel
 
 import (
 	"bytes"
+	"fmt"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -119,5 +120,20 @@ func TestFormularzUrzadzenia(t *testing.T) {
 	}
 	if k.wyslij("GET", "/urzadzenia/nie-ma", nil).Code != 404 {
 		t.Error("nieznane urządzenie")
+	}
+}
+
+func TestFalszywyAdresNieOmijaLimituLogowania(t *testing.T) {
+	k := publiczny(t)
+	k.ciasteczko = nil
+	przyjete := 0
+	for i := range 60 {
+		w := k.wyslij("POST", "/logowanie", url.Values{"haslo": {"zle"}}, "X-Real-IP", fmt.Sprint("10.0.0.", i))
+		if w.Code == 401 {
+			przyjete++
+		}
+	}
+	if przyjete > 35 {
+		t.Errorf("sprawdzono %d haseł z różnych adresów", przyjete)
 	}
 }

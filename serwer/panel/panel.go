@@ -50,6 +50,7 @@ type Panel struct {
 	mu       sync.Mutex
 	sesje    map[[32]byte]time.Time // skrót ciasteczka -> koniec ważności
 	proby    map[string]*rate.Limiter
+	wszyscy  *rate.Limiter // próby logowania ze wszystkich adresów razem
 	kody     map[string]kodInstalacji
 }
 
@@ -69,6 +70,7 @@ func (p *Panel) Handler() (http.Handler, error) {
 		return nil, errors.New("skrót hasła do panelu jest niepoprawny")
 	}
 	p.sesje, p.proby, p.kody = map[[32]byte]time.Time{}, map[string]*rate.Limiter{}, map[string]kodInstalacji{}
+	p.wszyscy = rate.NewLimiter(rate.Every(3*time.Second), 30)
 	p.szablony = map[string]*template.Template{}
 	for _, n := range []string{"logowanie", "glowna", "profile", "profil", "urzadzenia", "noweurzadzenie", "urzadzenie", "instalacja", "blad"} {
 		t, err := template.New("").Funcs(template.FuncMap{"zawiera": slices.Contains[[]string]}).
@@ -201,6 +203,7 @@ func (p *Panel) ustawCiasteczko(w http.ResponseWriter, wartosc string, wiek int)
 }
 
 // wolnoProbowac: 5 prób od razu, potem jedna na 12 sekund, osobno dla każdego adresu.
+// Adres z nagłówka można sfałszować, dlatego jest też wspólny limit.
 func (p *Panel) wolnoProbowac(adres string) bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -210,7 +213,7 @@ func (p *Panel) wolnoProbowac(adres string) bool {
 	if p.proby[adres] == nil {
 		p.proby[adres] = rate.NewLimiter(rate.Every(12*time.Second), 5)
 	}
-	return p.proby[adres].Allow()
+	return p.proby[adres].Allow() && p.wszyscy.Allow()
 }
 
 func (p *Panel) adresKlienta(r *http.Request) string {

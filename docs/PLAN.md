@@ -24,6 +24,7 @@ serwer/               Go: jeden program z resolverem i panelem
   uslugi.json           domeny TikToka, Instagrama, Facebooka, YouTube i X
   Dockerfile
 mac/                  Swift: aplikacja w pasku menu, budowana skryptem
+Wdroz-na-serwer.command    instaluje i aktualizuje serwer na VPS
 Zatrzask-lokalnie.command  uruchamia wszystko na Macu, bez hostingu
 docs/                 instrukcje: hosting, profile, karta, testy, awaria
 ```
