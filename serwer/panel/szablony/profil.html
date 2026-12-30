@@ -1,0 +1,30 @@
+{{define "tytul"}}{{if .Profil.ID}}Profil {{.Profil.Nazwa}}{{else}}Nowy profil{{end}}{{end}}
+{{define "tresc"}}{{template "menu"}}
+<main>
+  <h1>{{if .Profil.ID}}Edycja profilu{{else}}Nowy profil{{end}}</h1>
+  {{with .Problem}}<p class="problem" role="alert">{{.}}</p>{{end}}
+  {{if .Uzywany}}<p class="uwaga">Trwa blokada z tym profilem. Możesz dodać usługi i domeny albo usunąć wyjątki, ale nie odwrotnie.</p>{{end}}
+  <form method="post" action="/profile/zapisz">
+    <input type="hidden" name="id" value="{{.Profil.ID}}">
+    <label for="nazwa">Nazwa</label>
+    <input id="nazwa" name="nazwa" value="{{.Profil.Nazwa}}" maxlength="40" required autocomplete="off">
+    <fieldset>
+      <legend>Usługi</legend>
+      {{$wybrane := .Profil.Uslugi}}
+      {{range .Uslugi}}<label class="usluga">
+        <span><strong>{{.Nazwa}}</strong>{{with .Uwaga}}<small>{{.}}</small>{{end}}</span>
+        <input type="checkbox" class="przelacznik" name="usluga" value="{{.ID}}"{{if zawiera $wybrane .ID}} checked{{end}}>
+      </label>{{end}}
+    </fieldset>
+    <label for="domeny">Własne domeny</label>
+    <p class="opis" id="opis-domeny">Jedna w linii, np. reddit.com. Obejmuje też subdomeny.</p>
+    <textarea id="domeny" name="domeny" rows="5" aria-describedby="opis-domeny" spellcheck="false" autocapitalize="off" autocorrect="off">{{.Domeny}}</textarea>
+    <label for="wyjatki">Wyjątki</label>
+    <p class="opis" id="opis-wyjatki">Te domeny działają mimo blokady, np. music.youtube.com.</p>
+    <textarea id="wyjatki" name="wyjatki" rows="3" aria-describedby="opis-wyjatki" spellcheck="false" autocapitalize="off" autocorrect="off">{{.Wyjatki}}</textarea>
+    <button class="glowny">Zapisz profil</button>
+  </form>
+  {{if and .Profil.ID (not .Uzywany)}}
+  <form method="post" action="/profile/{{.Profil.ID}}/usun" data-potwierdz="Usunąć profil {{.Profil.Nazwa}}?"><button class="usun">Usuń profil</button></form>
+  {{end}}
+</main>{{end}}

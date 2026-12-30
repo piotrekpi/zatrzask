@@ -23,6 +23,7 @@ serwer/               Go: jeden program z resolverem i panelem
   uslugi.json           domeny TikToka, Instagrama, Facebooka, YouTube i X
   Dockerfile
 mac/                  Swift: aplikacja w pasku menu, budowana skryptem
+Zatrzask-lokalnie.command  uruchamia wszystko na Macu, bez hostingu
 docs/                 instrukcje: hosting, profile, karta, testy, awaria
 ```
 

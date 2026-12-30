@@ -4,31 +4,58 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"golang.org/x/crypto/bcrypt"
 )
 
 const kod = "bardzo-dlugi-kod-testowy"
 
+func skrot(t *testing.T) string {
+	t.Helper()
+	s, err := bcrypt.GenerateFromPassword([]byte("haslo-testowe"), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(s)
+}
+
+func TestHaslo(t *testing.T) {
+	k := konfiguracja{katalog: t.TempDir()}
+	if _, err := zbuduj(k); err == nil {
+		t.Error("serwer ruszył bez hasła")
+	}
+	if err := ustawHaslo(k, strings.NewReader("krotkie\n"), false); err == nil {
+		t.Error("przyjęto za krótkie hasło")
+	}
+	if err := ustawHaslo(k, strings.NewReader("dłuższe hasło\n"), false); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := zbuduj(k); err != nil {
+		t.Error(err)
+	}
+}
+
 func TestTrybTestowy(t *testing.T) {
 	zapytaj := func(k konfiguracja, metoda, sciezka, naglowek string) (int, string) {
-		h, err := nowySerwer(k)
+		p, err := zbuduj(k)
 		if err != nil {
 			t.Fatal(err)
 		}
 		r := httptest.NewRequest(metoda, sciezka, nil)
 		r.Header.Set("Authorization", naglowek)
 		w := httptest.NewRecorder()
-		h.ServeHTTP(w, r)
+		p.http.ServeHTTP(w, r)
 		return w.Code, w.Body.String()
 	}
-	bez := konfiguracja{katalog: t.TempDir()}
-	z := konfiguracja{katalog: t.TempDir(), kodTestowy: kod, host: "a.example.app"}
+	bez := konfiguracja{katalog: t.TempDir(), skrotHasla: skrot(t)}
+	z := konfiguracja{katalog: t.TempDir(), skrotHasla: skrot(t), kodTestowy: kod, host: "a.example.app"}
 	for _, p := range []struct {
 		k                         konfiguracja
 		metoda, sciezka, naglowek string
 		status                    int
 	}{
 		{bez, "GET", "/zdrowie", "", 200},
-		{bez, "GET", "/", "", 404},
+		{bez, "GET", "/", "", 303},
 		{bez, "GET", "/test/stan", "Bearer ", 404},
 		{bez, "POST", "/test/wylacz/mac", "Bearer ", 404},
 		{z, "GET", "/test/stan", "", 404},
@@ -58,6 +85,9 @@ func TestKonfiguracja(t *testing.T) {
 		{map[string]string{"RAILWAY_ENVIRONMENT_ID": "x"}, false},
 		{map[string]string{"RAILWAY_ENVIRONMENT_ID": "x", "RAILWAY_VOLUME_MOUNT_PATH": "/dane"}, true},
 		{map[string]string{"TRYB_TESTOWY": "krotki"}, false},
+		{map[string]string{"TRYB_LOKALNY": "mac+telefon"}, true},
+		{map[string]string{"TRYB_LOKALNY": "tak"}, false},
+		{map[string]string{"TRYB_LOKALNY": "mac", "PUBLICZNY_HOST": "a.pl"}, false},
 		{map[string]string{"ZEWNETRZNY_DNS": "http://1.1.1.1/dns-query"}, false},
 	} {
 		if _, err := wczytajKonfiguracje(func(n string) string { return p.env[n] }); (err == nil) != p.ok {

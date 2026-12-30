@@ -162,6 +162,17 @@ func (m *Magazyn) Znajdz(token string) (resolver.Urzadzenie, bool) {
 	return resolver.Urzadzenie{}, false
 }
 
+// ZnajdzID działa jak Znajdz, ale dla lokalnego DNS, który rozpoznaje urządzenie po sieci.
+func (m *Magazyn) ZnajdzID(id string) (resolver.Urzadzenie, bool) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.limity[id] == nil {
+		return resolver.Urzadzenie{}, false
+	}
+	m.kontakt[id] = time.Now()
+	return resolver.Urzadzenie{Blokada: m.reguly[id], Pozwol: m.limity[id].Allow}, true
+}
+
 func (m *Magazyn) Obserwowane() *resolver.Reguly {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
@@ -188,37 +199,61 @@ func (m *Magazyn) Statusy() []Status {
 	return s
 }
 
-// Wlacz zaczyna blokadę. Trwającej nie można zastąpić, bo inny profil mógłby być łagodniejszy.
-func (m *Magazyn) Wlacz(urzadzenie, profil string) error {
-	return m.zmien(urzadzenie, func(s *stan, u *Urzadzenie) error {
+// Wlacz zaczyna blokadę na podanych urządzeniach, na wszystkich albo na żadnym.
+// Trwającej nie można zastąpić, bo inny profil mógłby być łagodniejszy.
+func (m *Magazyn) Wlacz(profil string, urzadzenia ...string) error {
+	return m.zmien(func(s *stan) error {
 		if !slices.ContainsFunc(s.Profile, func(p Profil) bool { return p.ID == profil }) {
 			return ErrNieznanyProfil
 		}
-		if u.Blokada != nil {
-			return ErrJuzZablokowane
+		if len(urzadzenia) == 0 {
+			return ErrNieznaneUrzadzenie
 		}
-		u.Blokada = &Blokada{Profil: profil, Od: time.Now().UTC().Truncate(time.Second)}
+		od := time.Now().UTC().Truncate(time.Second)
+		for _, id := range urzadzenia {
+			u := s.urzadzenie(id)
+			if u == nil {
+				return ErrNieznaneUrzadzenie
+			}
+			if u.Blokada != nil {
+				return ErrJuzZablokowane
+			}
+			u.Blokada = &Blokada{Profil: profil, Od: od}
+		}
 		return nil
 	})
 }
 
-func (m *Magazyn) Wylacz(urzadzenie string) error {
-	return m.zmien(urzadzenie, func(_ *stan, u *Urzadzenie) error {
-		u.Blokada = nil
+func (m *Magazyn) Wylacz(urzadzenia ...string) error {
+	return m.zmien(func(s *stan) error {
+		for _, id := range urzadzenia {
+			u := s.urzadzenie(id)
+			if u == nil {
+				return ErrNieznaneUrzadzenie
+			}
+			u.Blokada = nil
+		}
 		return nil
 	})
 }
 
-func (m *Magazyn) zmien(urzadzenie string, f func(*stan, *Urzadzenie) error) error {
+func (s *stan) urzadzenie(id string) *Urzadzenie {
+	for i := range s.Urzadzenia {
+		if s.Urzadzenia[i].ID == id {
+			return &s.Urzadzenia[i]
+		}
+	}
+	return nil
+}
+
+// zmien pracuje na kopii: jeśli f albo zapis się nie uda, stary stan zostaje bez zmian.
+func (m *Magazyn) zmien(f func(*stan) error) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	nowy := m.stan
 	nowy.Urzadzenia = slices.Clone(m.stan.Urzadzenia)
-	i := slices.IndexFunc(nowy.Urzadzenia, func(u Urzadzenie) bool { return u.ID == urzadzenie })
-	if i < 0 {
-		return ErrNieznaneUrzadzenie
-	}
-	if err := f(&nowy, &nowy.Urzadzenia[i]); err != nil {
+	nowy.Profile = slices.Clone(m.stan.Profile)
+	if err := f(&nowy); err != nil {
 		return err
 	}
 	if err := m.zapisz(nowy); err != nil {

@@ -9,18 +9,19 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/miekg/dns"
 )
 
 type atrapa struct {
-	pytania int
+	pytania atomic.Int32
 	blad    error
 }
 
 func (a *atrapa) Zapytaj(_ context.Context, q *dns.Msg) (*dns.Msg, error) {
-	a.pytania++
+	a.pytania.Add(1)
 	if a.blad != nil {
 		return nil, a.blad
 	}
@@ -93,7 +94,7 @@ func TestZablokowanaDomena(t *testing.T) {
 			t.Errorf("%s: %v", dns.TypeToString[typ], odp)
 		}
 	}
-	if a.pytania != 0 {
+	if a.pytania.Load() != 0 {
 		t.Error("zablokowana domena trafiła do zewnętrznego DNS")
 	}
 }

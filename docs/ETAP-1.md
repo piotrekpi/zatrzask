@@ -1,33 +1,8 @@
 # Etap 1: resolver
 
 Serwer odpowiada na zapytania DNS dwóch urządzeń i blokuje domeny z `serwer/uslugi.json`.
-Panelu jeszcze nie ma, więc blokadę przełącza skrypt testowy.
 
-## Test na Macu (bez Railway i bez kosztów)
-
-Potrzebny jest [Go](https://go.dev/dl/): pobierz instalator dla macOS i kliknij dalej.
-
-Pobierz repo:
-
-```bash
-git clone https://github.com/piotrekpi/zatrzask.git
-```
-
-W pierwszym oknie Terminala uruchom serwer i zostaw je otwarte:
-
-```bash
-cd zatrzask/serwer && TRYB_TESTOWY=moj-lokalny-kod-testowy go run .
-```
-
-W drugim oknie uruchom test. Gdy zapyta o kod, wpisz `moj-lokalny-kod-testowy`
-(znaki się nie pokazują):
-
-```bash
-cd zatrzask && ./narzedzia/sprawdz.sh http://localhost:8080
-```
-
-Na końcu powinno być `Wszystko działa.` Serwer zatrzymasz przez Ctrl+C.
-Ten test nie zmienia ustawień DNS Maca.
+Test na własnym Macu opisuje [LOKALNIE.md](LOKALNIE.md).
 
 ## Wdrożenie na Railway
 
@@ -40,7 +15,15 @@ Wymaga planu Hobby. Ustawienia usługi:
 | Dysk (volume) | zamontowany w `/dane` |
 | Healthcheck | `/zdrowie` |
 | Usypianie (serverless) | wyłączone |
+| Zmienna `HASLO_PANELU_SKROT` | skrót hasła, patrz niżej |
 | Zmienna `TRYB_TESTOWY` | losowy kod, co najmniej 20 znaków |
+
+Skrót hasła utworzysz na Macu w katalogu `serwer`. Wpisz hasło, naciśnij Enter i skopiuj wynik
+zaczynający się od `$2a$` (hasło będzie widoczne na ekranie):
+
+```bash
+go run . skrot-hasla
+```
 
 Bez dysku serwer celowo się nie uruchomi, bo każde wdrożenie kasowałoby blokadę.
 Po wdrożeniu uruchom ten sam test z adresem `https://…up.railway.app`.
@@ -50,6 +33,8 @@ Po wdrożeniu uruchom ten sam test z adresem `https://…up.railway.app`.
 | Zmienna | Znaczenie |
 |---|---|
 | `TRYB_TESTOWY` | Włącza wyłącznik testowy. Bez niej on nie istnieje. |
+| `HASLO_PANELU_SKROT` | Skrót hasła do panelu. Lokalnie zastępuje ją plik `dane/haslo`. |
+| `TRYB_LOKALNY` | Zwykły DNS w sieci domowej: `mac` albo `mac+telefon`. Nie działa na hostingu. |
 | `ZEWNETRZNY_DNS` | Zewnętrzne resolvery DoH po spacji. Domyślnie Cloudflare, a w razie awarii Google. |
 | `PUBLICZNY_HOST` | Własna domena. Domyślnie adres z Railway. |
 | `KATALOG_DANYCH` | Miejsce na stan. Domyślnie dysk Railway, a lokalnie `dane/`. |

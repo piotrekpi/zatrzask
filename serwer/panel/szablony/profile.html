@@ -1,0 +1,11 @@
+{{define "tytul"}}Profile{{end}}
+{{define "tresc"}}{{template "menu"}}
+<main>
+  <div class="naglowek"><h1>Profile</h1><a class="przycisk" href="/profile/nowy">Nowy profil</a></div>
+  <ul class="lista">
+    {{range .}}<li><a class="karta" href="/profile/{{.ID}}">
+      <h2>{{.Nazwa}}{{if .Uzywany}} <span class="plakietka">w użyciu</span>{{end}}</h2>
+      <p>{{.Opis}}</p>
+    </a></li>{{end}}
+  </ul>
+</main>{{end}}

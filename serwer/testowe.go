@@ -49,7 +49,7 @@ func dodajTestowe(mux *http.ServeMux, m *blokada.Magazyn, kod, adres string) {
 		}
 	}))
 	mux.HandleFunc("POST /test/wlacz/{urzadzenie}/{profil}", chronione(func(w http.ResponseWriter, r *http.Request) {
-		wynik(w, m.Wlacz(r.PathValue("urzadzenie"), r.PathValue("profil")))
+		wynik(w, m.Wlacz(r.PathValue("profil"), r.PathValue("urzadzenie")))
 	}))
 	mux.HandleFunc("POST /test/wylacz/{urzadzenie}", chronione(func(w http.ResponseWriter, r *http.Request) {
 		wynik(w, m.Wylacz(r.PathValue("urzadzenie")))

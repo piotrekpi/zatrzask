@@ -1,0 +1,40 @@
+{{define "tytul"}}Blokada{{end}}
+{{define "tresc"}}{{template "menu"}}
+<main>
+  {{with .Problemy}}<p class="problem" role="alert">{{.}}</p>{{end}}
+  <form method="post" action="/blokada" data-potwierdz="Włączyć blokadę? {{if .Testowy}}W trybie testowym wyłączysz ją przyciskiem na tej stronie.{{else}}Wyłączysz ją tylko kartą NFC.{{end}}">
+    <div class="urzadzenia">
+      {{range .Urzadzenia}}
+      {{if .Zablokowane}}
+      <section class="karta urzadzenie zamkniete">
+        <h2>{{.Nazwa}}</h2>
+        <p class="stan">Zablokowany</p>
+        <p>Profil {{.Profil}}, włączony {{.Od}}</p>
+        <p class="kontakt{{if not .Polaczone}} brak{{end}}">DNS: {{.Kontakt}}</p>
+      </section>
+      {{else}}
+      <label class="karta urzadzenie">
+        <h2>{{.Nazwa}}</h2>
+        <p class="stan">Bez blokady</p>
+        <p class="kontakt{{if not .Polaczone}} brak{{end}}">DNS: {{.Kontakt}}</p>
+        <span class="wybor">Zablokuj to urządzenie
+          <input type="checkbox" class="przelacznik" name="urzadzenie" value="{{.ID}}" checked aria-label="Zablokuj {{.Nazwa}}"></span>
+      </label>
+      {{end}}
+      {{end}}
+    </div>
+    {{if .Wolne}}
+    <label for="profil">Profil</label>
+    <select id="profil" name="profil">{{range .Profile}}<option value="{{.ID}}">{{.Nazwa}}</option>{{end}}</select>
+    <button class="glowny">Włącz blokadę</button>
+    {{end}}
+  </form>
+  {{if and .Zajete (not .Testowy)}}<p class="podpowiedz">Aby odblokować, przyłóż kartę do iPhone'a.</p>{{end}}
+  {{if .Testowy}}
+  <section class="karta testowe">
+    <h2>Tryb testowy{{if .Lokalny}} na tym Macu{{end}}</h2>
+    <p>Dopóki nie działa karta NFC, blokadę można wyłączyć tutaj. W gotowej wersji tego przycisku nie będzie.</p>
+    <form method="post" action="/testowe-wylaczenie"><button{{if not .Zajete}} disabled{{end}}>Wyłącz blokadę testowo</button></form>
+  </section>
+  {{end}}
+</main>{{end}}

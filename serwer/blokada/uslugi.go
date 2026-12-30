@@ -63,6 +63,9 @@ func (u *Uslugi) ID() []string {
 	return id
 }
 
+// Lista zwraca usługi w kolejności z pliku.
+func (u *Uslugi) Lista() []Usluga { return u.lista }
+
 func (u *Uslugi) Obejscia() []string { return u.obejscia }
 
 // Domeny zwraca nową listę domen wybranych usług.

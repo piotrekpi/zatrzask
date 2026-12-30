@@ -1,0 +1,407 @@
+// Package panel to strony WWW: logowanie, blokada i profile.
+package panel
+
+import (
+	"bytes"
+	"crypto/rand"
+	"crypto/sha256"
+	"embed"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"html/template"
+	"io/fs"
+	"log/slog"
+	"net"
+	"net/http"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"golang.org/x/crypto/bcrypt"
+	"golang.org/x/time/rate"
+
+	"github.com/piotrekpi/zatrzask/serwer/blokada"
+)
+
+//go:embed szablony/*.html
+var plikiSzablonow embed.FS
+
+//go:embed statyczne
+var plikiStatyczne embed.FS
+
+const (
+	ciasteczko  = "zatrzask_sesja"
+	czasSesji   = 30 * 24 * time.Hour
+	maksFormula = 256 << 10
+)
+
+type Panel struct {
+	Magazyn *blokada.Magazyn
+	Uslugi  *blokada.Uslugi
+	Skrot   []byte // skrót bcrypt hasła
+	HTTPS   bool   // serwer jest publiczny i stoi za HTTPS
+	Testowy bool   // pokazuje wyłącznik testowy (do usunięcia po etapie 4)
+	Lokalny bool
+
+	szablony map[string]*template.Template
+	mu       sync.Mutex
+	sesje    map[[32]byte]time.Time // skrót ciasteczka -> koniec ważności
+	proby    map[string]*rate.Limiter
+}
+
+// SkrotHasla sprawdza hasło i zwraca jego skrót do zapisania.
+func SkrotHasla(haslo string) ([]byte, error) {
+	if len([]rune(haslo)) < 10 {
+		return nil, errors.New("hasło musi mieć co najmniej 10 znaków")
+	}
+	if len(haslo) > 72 {
+		return nil, errors.New("hasło jest za długie (najwyżej 72 bajty)")
+	}
+	return bcrypt.GenerateFromPassword([]byte(haslo), 12)
+}
+
+func (p *Panel) Handler() (http.Handler, error) {
+	if _, err := bcrypt.Cost(p.Skrot); err != nil {
+		return nil, errors.New("skrót hasła do panelu jest niepoprawny")
+	}
+	p.sesje, p.proby = map[[32]byte]time.Time{}, map[string]*rate.Limiter{}
+	p.szablony = map[string]*template.Template{}
+	for _, n := range []string{"logowanie", "glowna", "profile", "profil", "blad"} {
+		t, err := template.New("").Funcs(template.FuncMap{"zawiera": slices.Contains[[]string]}).
+			ParseFS(plikiSzablonow, "szablony/uklad.html", "szablony/"+n+".html")
+		if err != nil {
+			return nil, err
+		}
+		p.szablony[n] = t
+	}
+	statyczne, err := fs.Sub(plikiStatyczne, "statyczne")
+	if err != nil {
+		return nil, err
+	}
+	mux := http.NewServeMux()
+	mux.Handle("GET /statyczne/", http.StripPrefix("/statyczne/", http.FileServerFS(statyczne)))
+	mux.HandleFunc("GET /logowanie", p.stronaLogowania)
+	mux.HandleFunc("POST /logowanie", p.zaloguj)
+	mux.HandleFunc("POST /wyloguj", p.chronione(p.wyloguj))
+	mux.HandleFunc("GET /{$}", p.chronione(p.glowna))
+	mux.HandleFunc("POST /blokada", p.chronione(p.wlacz))
+	mux.HandleFunc("GET /profile", p.chronione(p.profile))
+	mux.HandleFunc("GET /profile/nowy", p.chronione(p.nowyProfil))
+	mux.HandleFunc("GET /profile/{id}", p.chronione(p.profil))
+	mux.HandleFunc("POST /profile/zapisz", p.chronione(p.zapiszProfil))
+	mux.HandleFunc("POST /profile/{id}/usun", p.chronione(p.usunProfil))
+	if p.Testowy {
+		mux.HandleFunc("POST /testowe-wylaczenie", p.chronione(p.wylaczTestowo))
+	}
+	// CrossOriginProtection odrzuca formularze wysłane z obcych stron (CSRF).
+	return p.naglowki(http.NewCrossOriginProtection().Handler(mux)), nil
+}
+
+func (p *Panel) naglowki(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		n := w.Header()
+		n.Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+		n.Set("X-Content-Type-Options", "nosniff")
+		n.Set("Referrer-Policy", "same-origin")
+		if p.HTTPS {
+			n.Set("Strict-Transport-Security", "max-age=31536000")
+		}
+		if !strings.HasPrefix(r.URL.Path, "/statyczne/") {
+			n.Set("Cache-Control", "no-store")
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, maksFormula)
+		h.ServeHTTP(w, r)
+	})
+}
+
+// --- logowanie ---
+
+func (p *Panel) zalogowany(r *http.Request) bool {
+	c, err := r.Cookie(ciasteczko)
+	if err != nil {
+		return false
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return time.Now().Before(p.sesje[sha256.Sum256([]byte(c.Value))])
+}
+
+func (p *Panel) chronione(f http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !p.zalogowany(r) {
+			http.Redirect(w, r, "/logowanie", http.StatusSeeOther)
+			return
+		}
+		f(w, r)
+	}
+}
+
+func (p *Panel) stronaLogowania(w http.ResponseWriter, r *http.Request) {
+	if p.zalogowany(r) {
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
+	p.pokaz(w, http.StatusOK, "logowanie", nil)
+}
+
+func (p *Panel) zaloguj(w http.ResponseWriter, r *http.Request) {
+	if !p.wolnoProbowac(p.adresKlienta(r)) {
+		w.Header().Set("Retry-After", "60")
+		p.pokaz(w, http.StatusTooManyRequests, "logowanie", "Za dużo prób. Poczekaj minutę.")
+		return
+	}
+	if bcrypt.CompareHashAndPassword(p.Skrot, []byte(r.PostFormValue("haslo"))) != nil {
+		p.pokaz(w, http.StatusUnauthorized, "logowanie", "Złe hasło.")
+		return
+	}
+	b := make([]byte, 32)
+	rand.Read(b)
+	wartosc := base64.RawURLEncoding.EncodeToString(b)
+	teraz := time.Now()
+	p.mu.Lock()
+	for k, koniec := range p.sesje {
+		if teraz.After(koniec) {
+			delete(p.sesje, k)
+		}
+	}
+	p.sesje[sha256.Sum256([]byte(wartosc))] = teraz.Add(czasSesji)
+	p.mu.Unlock()
+	p.ustawCiasteczko(w, wartosc, int(czasSesji.Seconds()))
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+func (p *Panel) wyloguj(w http.ResponseWriter, r *http.Request) {
+	if c, err := r.Cookie(ciasteczko); err == nil {
+		p.mu.Lock()
+		delete(p.sesje, sha256.Sum256([]byte(c.Value)))
+		p.mu.Unlock()
+	}
+	p.ustawCiasteczko(w, "", -1)
+	http.Redirect(w, r, "/logowanie", http.StatusSeeOther)
+}
+
+func (p *Panel) ustawCiasteczko(w http.ResponseWriter, wartosc string, wiek int) {
+	http.SetCookie(w, &http.Cookie{
+		Name: ciasteczko, Value: wartosc, Path: "/", MaxAge: wiek,
+		HttpOnly: true, Secure: p.HTTPS, SameSite: http.SameSiteStrictMode,
+	})
+}
+
+// wolnoProbowac: 5 prób od razu, potem jedna na 12 sekund, osobno dla każdego adresu.
+func (p *Panel) wolnoProbowac(adres string) bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if len(p.proby) > 10000 {
+		clear(p.proby)
+	}
+	if p.proby[adres] == nil {
+		p.proby[adres] = rate.NewLimiter(rate.Every(12*time.Second), 5)
+	}
+	return p.proby[adres].Allow()
+}
+
+func (p *Panel) adresKlienta(r *http.Request) string {
+	if ip := r.Header.Get("X-Real-IP"); p.HTTPS && ip != "" { // ustawia go serwer brzegowy hostingu
+		return ip
+	}
+	host, _, _ := net.SplitHostPort(r.RemoteAddr)
+	return host
+}
+
+// --- blokada ---
+
+type widokUrzadzenia struct {
+	ID, Nazwa, Profil, Od, Kontakt string
+	Zablokowane, Polaczone         bool
+}
+
+type widokGlowny struct {
+	Urzadzenia          []widokUrzadzenia
+	Profile             []blokada.Profil
+	Wolne, Zajete       bool // czy jest co włączyć / czy coś jest zablokowane
+	Testowy, Lokalny    bool
+	Komunikat, Problemy string
+}
+
+func (p *Panel) glowna(w http.ResponseWriter, r *http.Request) {
+	p.pokazGlowna(w, http.StatusOK, "")
+}
+
+func (p *Panel) pokazGlowna(w http.ResponseWriter, status int, problem string) {
+	v := widokGlowny{Profile: p.Magazyn.Profile(), Testowy: p.Testowy, Lokalny: p.Lokalny, Problemy: problem}
+	for _, s := range p.Magazyn.Statusy() {
+		u := widokUrzadzenia{ID: s.ID, Nazwa: s.Nazwa, Kontakt: "nie pyta tego serwera"}
+		if !s.Kontakt.IsZero() {
+			temu := time.Since(s.Kontakt)
+			u.Polaczone = temu < 15*time.Minute
+			u.Kontakt = "ostatni kontakt: " + opisCzasu(temu)
+		}
+		if s.Blokada != nil {
+			u.Zablokowane, v.Zajete = true, true
+			u.Od = opisCzasu(time.Since(s.Blokada.Od))
+			for _, x := range v.Profile {
+				if x.ID == s.Blokada.Profil {
+					u.Profil = x.Nazwa
+				}
+			}
+		} else {
+			v.Wolne = true
+		}
+		v.Urzadzenia = append(v.Urzadzenia, u)
+	}
+	p.pokaz(w, status, "glowna", v)
+}
+
+func opisCzasu(d time.Duration) string {
+	switch {
+	case d < time.Minute:
+		return "przed chwilą"
+	case d < time.Hour:
+		return fmt.Sprintf("%d min temu", int(d.Minutes()))
+	case d < 48*time.Hour:
+		return fmt.Sprintf("%d godz. temu", int(d.Hours()))
+	default:
+		return fmt.Sprintf("%d dni temu", int(d.Hours()/24))
+	}
+}
+
+func (p *Panel) wlacz(w http.ResponseWriter, r *http.Request) {
+	r.ParseForm()
+	if len(r.PostForm["urzadzenie"]) == 0 {
+		p.pokazGlowna(w, http.StatusBadRequest, "Wybierz co najmniej jedno urządzenie.")
+		return
+	}
+	err := p.Magazyn.Wlacz(r.PostForm.Get("profil"), r.PostForm["urzadzenie"]...)
+	p.poZmianie(w, r, err, "/", func(tresc string) { p.pokazGlowna(w, http.StatusBadRequest, tresc) })
+}
+
+func (p *Panel) wylaczTestowo(w http.ResponseWriter, r *http.Request) {
+	err := p.Magazyn.Wylacz(blokada.Telefon, blokada.Mac)
+	p.poZmianie(w, r, err, "/", func(tresc string) { p.pokazGlowna(w, http.StatusBadRequest, tresc) })
+}
+
+// --- profile ---
+
+type widokProfilu struct {
+	Profil          blokada.Profil
+	Uslugi          []blokada.Usluga
+	Domeny, Wyjatki string
+	Uzywany         bool
+	Problem         string
+}
+
+func (p *Panel) profile(w http.ResponseWriter, r *http.Request) {
+	type wiersz struct {
+		blokada.Profil
+		Uzywany bool
+		Opis    string
+	}
+	var v []wiersz
+	for _, x := range p.Magazyn.Profile() {
+		var nazwy []string
+		for _, u := range p.Uslugi.Lista() {
+			if slices.Contains(x.Uslugi, u.ID) {
+				nazwy = append(nazwy, u.Nazwa)
+			}
+		}
+		if len(x.Domeny) > 0 {
+			nazwy = append(nazwy, fmt.Sprintf("własne domeny: %d", len(x.Domeny)))
+		}
+		if len(x.Wyjatki) > 0 {
+			nazwy = append(nazwy, fmt.Sprintf("wyjątki: %d", len(x.Wyjatki)))
+		}
+		opis := strings.Join(nazwy, ", ")
+		if opis == "" {
+			opis = "nic nie blokuje"
+		}
+		v = append(v, wiersz{x, p.Magazyn.Uzywany(x.ID), opis})
+	}
+	p.pokaz(w, http.StatusOK, "profile", v)
+}
+
+func (p *Panel) nowyProfil(w http.ResponseWriter, r *http.Request) {
+	p.pokaz(w, http.StatusOK, "profil", widokProfilu{Uslugi: p.Uslugi.Lista()})
+}
+
+func (p *Panel) znajdzProfil(id string) (blokada.Profil, bool) {
+	for _, x := range p.Magazyn.Profile() {
+		if x.ID == id {
+			return x, true
+		}
+	}
+	return blokada.Profil{}, false
+}
+
+func (p *Panel) profil(w http.ResponseWriter, r *http.Request) {
+	x, jest := p.znajdzProfil(r.PathValue("id"))
+	if !jest {
+		p.pokaz(w, http.StatusNotFound, "blad", "Nie ma takiego profilu.")
+		return
+	}
+	p.pokaz(w, http.StatusOK, "profil", widokProfilu{
+		Profil: x, Uslugi: p.Uslugi.Lista(), Uzywany: p.Magazyn.Uzywany(x.ID),
+		Domeny: strings.Join(x.Domeny, "\n"), Wyjatki: strings.Join(x.Wyjatki, "\n"),
+	})
+}
+
+func (p *Panel) zapiszProfil(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		p.pokaz(w, http.StatusBadRequest, "blad", "Formularz jest za duży lub uszkodzony.")
+		return
+	}
+	f := r.PostForm
+	x := blokada.Profil{
+		ID: f.Get("id"), Nazwa: f.Get("nazwa"), Uslugi: f["usluga"],
+		Domeny: podziel(f.Get("domeny")), Wyjatki: podziel(f.Get("wyjatki")),
+	}
+	_, err := p.Magazyn.ZapiszProfil(x)
+	p.poZmianie(w, r, err, "/profile", func(tresc string) {
+		p.pokaz(w, http.StatusBadRequest, "profil", widokProfilu{
+			Profil: x, Uslugi: p.Uslugi.Lista(), Uzywany: p.Magazyn.Uzywany(x.ID),
+			Domeny: f.Get("domeny"), Wyjatki: f.Get("wyjatki"), Problem: tresc,
+		})
+	})
+}
+
+func (p *Panel) usunProfil(w http.ResponseWriter, r *http.Request) {
+	err := p.Magazyn.UsunProfil(r.PathValue("id"))
+	p.poZmianie(w, r, err, "/profile", func(tresc string) { p.pokaz(w, http.StatusBadRequest, "blad", tresc) })
+}
+
+// podziel przyjmuje domeny rozdzielone nową linią, spacją, przecinkiem lub średnikiem.
+func podziel(tekst string) []string {
+	return strings.FieldsFunc(tekst, func(r rune) bool { return strings.ContainsRune(" \t\r\n,;", r) })
+}
+
+// --- wspólne ---
+
+func (p *Panel) poZmianie(w http.ResponseWriter, r *http.Request, err error, dokad string, odrzuc func(string)) {
+	var formularz blokada.BladFormularza
+	switch {
+	case err == nil:
+		http.Redirect(w, r, dokad, http.StatusSeeOther)
+	case errors.As(err, &formularz):
+		odrzuc(formularz.Tresc)
+	case errors.Is(err, blokada.ErrJuzZablokowane):
+		odrzuc("Blokada tego urządzenia już trwa.")
+	case errors.Is(err, blokada.ErrNieznanyProfil), errors.Is(err, blokada.ErrNieznaneUrzadzenie):
+		odrzuc("Nie ma takiego profilu lub urządzenia.")
+	default:
+		slog.Error("nie udało się zapisać stanu", "blad", err)
+		p.pokaz(w, http.StatusInternalServerError, "blad", "Nie udało się zapisać zmiany. Nic się nie zmieniło.")
+	}
+}
+
+func (p *Panel) pokaz(w http.ResponseWriter, status int, nazwa string, dane any) {
+	var b bytes.Buffer
+	if err := p.szablony[nazwa].ExecuteTemplate(&b, "uklad", dane); err != nil {
+		slog.Error("szablon", "nazwa", nazwa, "blad", err)
+		http.Error(w, "błąd strony", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.WriteHeader(status)
+	b.WriteTo(w)
+}

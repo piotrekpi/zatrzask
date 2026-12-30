@@ -1,0 +1,22 @@
+{{define "uklad"}}<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>{{template "tytul" .}} · Zatrzask</title>
+  <link rel="icon" href="/statyczne/ikona.svg">
+  <link rel="stylesheet" href="/statyczne/styl.css">
+  <script src="/statyczne/panel.js" defer></script>
+</head>
+<body>{{template "tresc" .}}</body>
+</html>{{end}}
+
+{{define "menu"}}<header class="gora">
+  <a class="znak" href="/"><img src="/statyczne/ikona.svg" alt="" width="28" height="28">Zatrzask</a>
+  <nav>
+    <a href="/">Blokada</a>
+    <a href="/profile">Profile</a>
+    <form method="post" action="/wyloguj"><button class="link">Wyloguj</button></form>
+  </nav>
+</header>{{end}}
