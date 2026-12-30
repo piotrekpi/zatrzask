@@ -25,8 +25,8 @@ strong { font-weight: 600; }
 .gora { display: flex; justify-content: space-between; align-items: center; max-width: 560px; margin: 0 auto; padding: 14px 16px; }
 .znak { display: flex; align-items: center; gap: 10px; color: inherit; font-weight: 700; text-decoration: none; }
 .gora nav { display: flex; align-items: center; gap: 2px; margin-right: -12px; }
-.gora nav a, .gora nav button { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--cichy); font: inherit; text-decoration: none; cursor: pointer; }
-.gora nav a:hover, .gora nav button:hover { color: var(--tekst); }
+.gora nav a { display: flex; align-items: center; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--cichy); font: inherit; text-decoration: none; cursor: pointer; }
+.gora nav a:hover { color: var(--tekst); }
 .gora nav [aria-current] { color: var(--tekst); font-weight: 600; }
 
 .stan { display: flex; align-items: center; gap: 22px; padding: 28px 24px; border-radius: 22px; background: var(--karta); }
@@ -92,6 +92,31 @@ main > .problem + .przycisk { margin-top: 20px; }
 .testowe, .podpowiedz { margin-top: 32px; text-align: center; color: var(--cichy); }
 .testowe button { width: 100%; color: var(--tekst); }
 .testowe p { margin-top: 10px; font-size: .9rem; }
+
+.wybor-profilu { display: flex; align-items: center; gap: 12px; margin: -6px 0 0; padding: 0 18px 14px 60px; color: var(--cichy); font-size: .95rem; }
+select { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--ramka); border-radius: 12px; background: var(--karta); color: var(--tekst); font: inherit; font-size: 1rem; }
+.podtytul { margin-top: 6px; color: var(--cichy); }
+.karta { padding: 20px; border-radius: 18px; background: var(--karta); }
+.karta > * + * { margin-top: 16px; }
+.karta .przycisk { width: 100%; }
+.karta ol { margin-bottom: 0; padding-left: 22px; }
+.karta li + li { margin-top: 10px; }
+.qr { display: block; width: 200px; margin: 16px auto 0; border-radius: 12px; }
+.kopiowanie { display: flex; gap: 10px; }
+.kopiowanie input { min-width: 0; font-size: .95rem; text-overflow: ellipsis; }
+.kopiowanie button { flex: none; }
+.zapisz { width: 100%; margin-top: 20px; }
+footer { padding: 0 16px 40px; text-align: center; }
+footer button { border-color: transparent; color: var(--cichy); font-weight: 400; }
+
+.instalacja { padding-top: 40px; }
+.instalacja h1 { margin-top: 16px; overflow-wrap: anywhere; }
+.instalacja .kopiowanie { margin-top: 12px; }
+.kroki { margin: 24px 0 0; padding: 0; list-style: none; counter-reset: krok; }
+.kroki[start="3"] { counter-reset: krok 2; }
+.kroki li { position: relative; counter-increment: krok; padding: 3px 0 18px 46px; }
+.kroki li::before { content: counter(krok); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--karta); font-weight: 600; }
+.opis-dol { font-size: .95rem; color: var(--cichy); }
 
 .logowanie { max-width: 360px; padding-top: 16vh; text-align: center; }
 .logowanie h1 { margin-top: 16px; }

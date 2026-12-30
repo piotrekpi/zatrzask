@@ -15,6 +15,9 @@ import (
 
 const typDNS = "application/dns-message"
 
+// ErrOdmowa: serwer działa, ale na to pytanie odpowiedział błędem.
+var ErrOdmowa = errors.New("zewnętrzny DNS odpowiedział błędem")
+
 // Zewnetrzny przekazuje zapytania do publicznych resolverów, po kolei, aż któryś odpowie.
 type Zewnetrzny struct {
 	Adresy []string
@@ -79,7 +82,7 @@ func (z *Zewnetrzny) jeden(ctx context.Context, adres string, dane []byte, pytan
 		return nil, errors.New("zewnętrzny DNS: odpowiedź nie pasuje do pytania")
 	}
 	if odp.Rcode == dns.RcodeServerFailure || odp.Rcode == dns.RcodeRefused {
-		return nil, errors.New("zewnętrzny DNS: " + dns.RcodeToString[odp.Rcode])
+		return nil, fmt.Errorf("%w: %s", ErrOdmowa, dns.RcodeToString[odp.Rcode])
 	}
 	return odp, nil
 }

@@ -5,11 +5,11 @@ Zastępuje poprzednie: bez Czasu przed ekranem i bez aplikacji na iPhone'a.
 
 ## Jak to działa
 
-1. Profil `.mobileconfig` kieruje cały DNS urządzenia na jego tajny adres DoH.
+1. Instalator (na iPhonie i Macu profil `.mobileconfig`) kieruje cały DNS urządzenia na jego tajny adres DoH.
 2. Gdy blokada jest włączona, serwer dla domen z list i ich subdomen zwraca `0.0.0.0` / `::`,
    a na zapytania HTTPS (65) pustą odpowiedź. Resztę przekazuje do zewnętrznego resolvera.
 3. Przyłożenie karty NTAG 424 DNA otwiera na iPhonie jednorazowy, podpisany adres.
-4. Serwer sprawdza podpis i licznik, a strona pyta: telefon, Mac czy oba.
+4. Serwer sprawdza podpis i licznik, a strona pyta, które urządzenia odblokować.
 
 ## Struktura
 
@@ -19,7 +19,8 @@ serwer/               Go: jeden program z resolverem i panelem
   blokada/              stan urządzeń, profile, wyjście awaryjne
   karta/                podpis SUN i licznik
   panel/                logowanie i strony WWW po polsku
-  mobileconfig/         profile dla iPhone'a i Maca
+  instalator/           profil dla iPhone'a i Maca, adres dopisywany do pliku .exe
+  agent/                program dla Windows
   uslugi.json           domeny TikToka, Instagrama, Facebooka, YouTube i X
   Dockerfile
 mac/                  Swift: aplikacja w pasku menu, budowana skryptem
@@ -31,7 +32,7 @@ docs/                 instrukcje: hosting, profile, karta, testy, awaria
 
 - [ ] **1. Resolver** - DoH, tajne adresy, reguły, testy, wdrożenie na Railway
 - [ ] **2. Panel** - logowanie, usługi, własne domeny, wyjątki, profile, blokada
-- [ ] **3. Profile** - `.mobileconfig` dla iPhone'a i Maca
+- [ ] **3. Urządzenia** - dowolna liczba, osobne profile, [instalatory](URZADZENIA.md) dla iOS, macOS, Windows i Androida
 - [ ] **4. NFC** - SUN, licznik, strona odblokowania, wyjście awaryjne
 - [ ] **5. Mac** - aplikacja w pasku menu
 
@@ -40,7 +41,7 @@ zmienną `TRYB_TESTOWY` na serwerze. Potem ten wyłącznik znika z kodu.
 
 ## Decyzje projektowe
 
-- **Stan** jest tylko na serwerze, osobno dla telefonu i Maca, w pliku na trwałym dysku.
+- **Stan** jest tylko na serwerze, osobno dla każdego urządzenia, w pliku na trwałym dysku.
 - **Podczas blokady** reguły można zaostrzać, ale nie łagodzić. Dotyczy to też profili,
   wyjątków, kart i tajnych adresów.
 - **Adres z karty** jest zużywany przy pierwszym otwarciu. Potem przeglądarka ma 2 minuty

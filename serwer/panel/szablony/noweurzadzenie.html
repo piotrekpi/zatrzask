@@ -1,0 +1,19 @@
+{{define "tytul"}}Nowe urządzenie{{end}}
+{{define "tresc"}}{{template "menu" "urzadzenia"}}
+<main>
+  <a class="wstecz" href="/urzadzenia">{{template "strzalka"}}Urządzenia</a>
+  <h1>Nowe urządzenie</h1>
+  {{with .Problem}}<p class="problem" role="alert">{{.}}</p>{{end}}
+  <form method="post" action="/urzadzenia/nowe">
+    <h2 id="typ">Rodzaj</h2>
+    <div class="grupa" role="radiogroup" aria-labelledby="typ">
+      {{$typ := .Typ}}{{range .Typy}}<label class="wiersz">{{template "ikona" .ID}}
+        <span class="tekst"><strong>{{.Nazwa}}</strong></span>
+        <input type="radio" name="typ" value="{{.ID}}"{{if eq .ID $typ}} checked{{end}}>
+      </label>{{end}}
+    </div>
+    <label for="nazwa">Nazwa</label>
+    <input id="nazwa" name="nazwa" value="{{.Nazwa}}" maxlength="40" required autocomplete="off" placeholder="np. Laptop do nauki">
+    <button class="glowny duzy">Dodaj urządzenie</button>
+  </form>
+</main>{{template "stopka"}}{{end}}

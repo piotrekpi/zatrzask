@@ -17,6 +17,7 @@ type klient struct {
 	t          *testing.T
 	h          http.Handler
 	m          *blokada.Magazyn
+	u          *blokada.Uslugi
 	ciasteczko *http.Cookie
 }
 
@@ -39,7 +40,7 @@ func nowy(t *testing.T, testowy bool) *klient {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &klient{t: t, h: h, m: m}
+	return &klient{t: t, h: h, m: m, u: u}
 }
 
 func (k *klient) wyslij(metoda, sciezka string, f url.Values, naglowki ...string) *httptest.ResponseRecorder {
@@ -76,16 +77,16 @@ func (k *klient) zablokowane() (n int) {
 	return n
 }
 
-var wlacz = url.Values{"profil": {"nauka"}, "urzadzenie": {"telefon", "mac"}}
+var wlacz = url.Values{"urzadzenie": {"telefon", "mac"}, "profil-telefon": {"nauka"}, "profil-mac": {"noc"}}
 
 func TestBezLogowaniaNicNieDziala(t *testing.T) {
 	k := nowy(t, true)
-	for _, p := range [][2]string{{"GET", "/"}, {"GET", "/profile"}, {"GET", "/profile/nauka"}, {"POST", "/blokada"}, {"POST", "/profile/zapisz"}, {"POST", "/profile/nauka/usun"}, {"POST", "/testowe-wylaczenie"}} {
+	for _, p := range [][2]string{{"GET", "/"}, {"GET", "/profile"}, {"GET", "/profile/nauka"}, {"POST", "/blokada"}, {"POST", "/profile/zapisz"}, {"POST", "/profile/nauka/usun"}, {"POST", "/testowe-wylaczenie"}, {"GET", "/urzadzenia"}, {"GET", "/urzadzenia/mac"}, {"POST", "/urzadzenia/nowe"}, {"POST", "/urzadzenia/mac"}, {"POST", "/urzadzenia/mac/usun"}} {
 		if w := k.wyslij(p[0], p[1], wlacz); w.Code != 303 || w.Header().Get("Location") != "/logowanie" {
 			t.Errorf("%v: %d", p, w.Code)
 		}
 	}
-	if k.zablokowane() != 0 || len(k.m.Profile()) != 2 {
+	if k.zablokowane() != 0 || len(k.m.Profile()) != 2 || len(k.m.Statusy()) != 2 {
 		t.Error("zmiana bez logowania")
 	}
 }
@@ -120,7 +121,7 @@ func TestWlaczanieBezWylacznika(t *testing.T) {
 	if w := k.wyslij("POST", "/blokada", wlacz, "Sec-Fetch-Site", "cross-site"); w.Code != 403 || k.zablokowane() != 0 {
 		t.Errorf("formularz z obcej strony: %d", w.Code)
 	}
-	if w := k.wyslij("POST", "/blokada", url.Values{"profil": {"nauka"}}); w.Code != 400 {
+	if w := k.wyslij("POST", "/blokada", url.Values{"profil-mac": {"nauka"}}); w.Code != 400 {
 		t.Errorf("bez urządzenia: %d", w.Code)
 	}
 	if w := k.wyslij("POST", "/blokada", wlacz); w.Code != 303 || k.zablokowane() != 2 {

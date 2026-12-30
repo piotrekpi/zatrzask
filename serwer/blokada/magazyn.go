@@ -26,6 +26,7 @@ var (
 	ErrJuzZablokowane     = errors.New("blokada już trwa")
 )
 
+// ID dwóch urządzeń, które istnieją od pierwszego uruchomienia. Kolejne dostają losowe ID.
 const (
 	Telefon = "telefon"
 	Mac     = "mac"
@@ -39,7 +40,10 @@ type Blokada struct {
 type Urzadzenie struct {
 	ID      string   `json:"id"`
 	Nazwa   string   `json:"nazwa"`
+	Typ     string   `json:"typ"`
 	Token   string   `json:"token"`
+	Profil  string   `json:"profil"`             // ostatnio wybrany; w trakcie blokady liczy się Blokada.Profil
+	AdresIP string   `json:"adres_ip,omitempty"` // tylko tryb lokalny
 	Blokada *Blokada `json:"blokada"`
 }
 
@@ -95,12 +99,10 @@ func Otworz(katalog string, uslugi *Uslugi, wlasnyHost string) (*Magazyn, error)
 		if err := json.Unmarshal(dane, &m.stan); err != nil {
 			return nil, fmt.Errorf("plik stanu jest uszkodzony: %w", err)
 		}
+		m.stan.uzupelnij()
 		if err := sprawdz(m.stan); err != nil {
 			return nil, fmt.Errorf("plik stanu jest uszkodzony: %w", err)
 		}
-	}
-	for _, u := range m.stan.Urzadzenia {
-		m.limity[u.ID] = rate.NewLimiter(100, 400)
 	}
 	m.przelicz()
 	return m, nil
@@ -111,8 +113,8 @@ func nowyStan(uslugi *Uslugi) stan {
 	return stan{
 		Wersja: 1,
 		Urzadzenia: []Urzadzenie{
-			{ID: Telefon, Nazwa: "iPhone", Token: nowyToken()},
-			{ID: Mac, Nazwa: "Mac", Token: nowyToken()},
+			{ID: Telefon, Nazwa: "iPhone", Typ: IOS, Token: nowyToken(), Profil: "nauka"},
+			{ID: Mac, Nazwa: "Mac", Typ: MacOS, Token: nowyToken(), Profil: "nauka"},
 		},
 		Profile: []Profil{
 			{ID: "nauka", Nazwa: "Nauka", Uslugi: wszystkie, Domeny: []string{}, Wyjatki: []string{}},
@@ -125,19 +127,20 @@ func sprawdz(s stan) error {
 	if s.Wersja != 1 {
 		return fmt.Errorf("nieznana wersja %d", s.Wersja)
 	}
-	tokeny := map[string]bool{}
-	for _, id := range []string{Telefon, Mac} {
-		i := slices.IndexFunc(s.Urzadzenia, func(u Urzadzenie) bool { return u.ID == id })
-		if i < 0 {
-			return fmt.Errorf("brak urządzenia %q", id)
+	if len(s.Urzadzenia) == 0 || len(s.Profile) == 0 {
+		return errors.New("brak urządzeń lub profili")
+	}
+	zajete := map[string]bool{}
+	for _, u := range s.Urzadzenia {
+		if u.ID == "" || zajete[u.ID] || !znanyTyp(u.Typ) {
+			return fmt.Errorf("złe dane urządzenia %q", u.ID)
 		}
-		u := s.Urzadzenia[i]
-		if len(u.Token) < 32 || tokeny[u.Token] {
-			return fmt.Errorf("zły tajny adres urządzenia %q", id)
+		if len(u.Token) < 32 || zajete[u.Token] {
+			return fmt.Errorf("zły tajny adres urządzenia %q", u.ID)
 		}
-		tokeny[u.Token] = true
+		zajete[u.ID], zajete[u.Token] = true, true
 		if u.Blokada != nil && !slices.ContainsFunc(s.Profile, func(p Profil) bool { return p.ID == u.Blokada.Profil }) {
-			return fmt.Errorf("urządzenie %q używa nieistniejącego profilu", id)
+			return fmt.Errorf("urządzenie %q używa nieistniejącego profilu", u.ID)
 		}
 	}
 	return nil
@@ -199,26 +202,26 @@ func (m *Magazyn) Statusy() []Status {
 	return s
 }
 
-// Wlacz zaczyna blokadę na podanych urządzeniach, na wszystkich albo na żadnym.
-// Trwającej nie można zastąpić, bo inny profil mógłby być łagodniejszy.
-func (m *Magazyn) Wlacz(profil string, urzadzenia ...string) error {
+// Wlacz zaczyna blokadę na podanych urządzeniach, na wszystkich albo na żadnym. Każde może mieć
+// inny profil. Trwającej nie można zastąpić, bo inny profil mógłby być łagodniejszy.
+func (m *Magazyn) Wlacz(wybory ...Wybor) error {
 	return m.zmien(func(s *stan) error {
-		if !slices.ContainsFunc(s.Profile, func(p Profil) bool { return p.ID == profil }) {
-			return ErrNieznanyProfil
-		}
-		if len(urzadzenia) == 0 {
+		if len(wybory) == 0 {
 			return ErrNieznaneUrzadzenie
 		}
 		od := time.Now().UTC().Truncate(time.Second)
-		for _, id := range urzadzenia {
-			u := s.urzadzenie(id)
+		for _, w := range wybory {
+			if !slices.ContainsFunc(s.Profile, func(p Profil) bool { return p.ID == w.Profil }) {
+				return ErrNieznanyProfil
+			}
+			u := s.urzadzenie(w.Urzadzenie)
 			if u == nil {
 				return ErrNieznaneUrzadzenie
 			}
 			if u.Blokada != nil {
 				return ErrJuzZablokowane
 			}
-			u.Blokada = &Blokada{Profil: profil, Od: od}
+			u.Profil, u.Blokada = w.Profil, &Blokada{Profil: w.Profil, Od: od}
 		}
 		return nil
 	})
@@ -256,6 +259,7 @@ func (m *Magazyn) zmien(f func(*stan) error) error {
 	if err := f(&nowy); err != nil {
 		return err
 	}
+	nowy.uzupelnij()
 	if err := m.zapisz(nowy); err != nil {
 		return err
 	}
@@ -275,11 +279,16 @@ func (m *Magazyn) przelicz() {
 		profile[p.ID] = resolver.NoweReguly(append(domeny, m.uslugi.Obejscia()...), wyjatki)
 	}
 	m.reguly = map[string]*resolver.Reguly{}
+	limity := map[string]*rate.Limiter{}
 	for _, u := range m.stan.Urzadzenia {
+		if limity[u.ID] = m.limity[u.ID]; limity[u.ID] == nil {
+			limity[u.ID] = rate.NewLimiter(100, 400)
+		}
 		if u.Blokada != nil {
 			m.reguly[u.ID] = profile[u.Blokada.Profil]
 		}
 	}
+	m.limity = limity
 	m.obserwowane = resolver.NoweReguly(append(wszystkie, m.uslugi.Obejscia()...), nil)
 }
 

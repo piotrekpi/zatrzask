@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+	<key>PayloadIdentifier</key>
+	<string>zatrzask</string>
+	<key>PayloadUUID</key>
+	<string>{{.UUID2}}</string>
+	<key>PayloadDisplayName</key>
+	<string>Zatrzask</string>
+	<key>PayloadDescription</key>
+	<string>Kieruje zapytania DNS tego urządzenia na Twój serwer Zatrzask.</string>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>PayloadType</key>
+			<string>com.apple.dnsSettings.managed</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>PayloadIdentifier</key>
+			<string>zatrzask.dns</string>
+			<key>PayloadUUID</key>
+			<string>{{.UUID1}}</string>
+			<key>PayloadDisplayName</key>
+			<string>Zatrzask DNS</string>
+			<key>DNSSettings</key>
+			<dict>
+				<key>DNSProtocol</key>
+				<string>HTTPS</string>
+				<key>ServerURL</key>
+				<string>{{.Adres}}</string>
+				<key>AllowFailover</key>
+				<true/>
+			</dict>
+		</dict>
+	</array>
+</dict>
+</plist>

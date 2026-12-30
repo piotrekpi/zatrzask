@@ -18,3 +18,15 @@ okno.addEventListener("click", (e) => {
   if (wybor === "tak") czeka.submit();
   if (wybor || e.target === okno) okno.close();
 });
+
+document.addEventListener("click", async (e) => {
+  const id = e.target.dataset.kopiuj;
+  if (!id) return;
+  const pole = document.getElementById(id);
+  try {
+    await navigator.clipboard.writeText(pole.value);
+    e.target.textContent = "Skopiowano";
+  } catch {
+    pole.select(); // przeglądarka nie pozwala: zaznacz, żeby skopiować ręcznie
+  }
+});

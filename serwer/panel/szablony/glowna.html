@@ -16,30 +16,25 @@
   {{with .Problem}}<p class="problem" role="alert">{{.}}</p>{{end}}
 
   <form method="post" action="/blokada" data-tytul="Włączyć blokadę?" data-opis="{{if .Testowy}}W trybie testowym wyłączysz ją przyciskiem na dole strony.{{else}}Wyłączysz ją tylko kartą NFC.{{end}}" data-tak="Włącz">
-    <h2 id="urzadzenia">Urządzenia</h2>
+    <h2 id="urzadzenia">Co zablokować</h2>
     <ul class="grupa" aria-labelledby="urzadzenia">
-      {{range .Urzadzenia}}<li>{{if .Zablokowane}}<div class="wiersz">{{else}}<label class="wiersz">{{end}}
-        {{if eq .ID "telefon"}}<svg class="ikona" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.8"/><path d="M10.5 18.5h3"/></svg>
-        {{else}}<svg class="ikona" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><rect x="4.5" y="4.5" width="15" height="11" rx="2"/><path d="M2 19.5h20"/></svg>{{end}}
-        <span class="tekst">
-          <strong>{{.Nazwa}}</strong>
-          {{if .Zablokowane}}<small>{{.Profil}}, włączono {{.Od}}</small>{{end}}
-          {{if .Polaczone}}{{if not .Zablokowane}}<small>Połączony</small>{{end}}{{else}}<small class="ostrzezenie">{{.Kontakt}}</small>{{end}}
-        </span>
+      {{$profile := .Profile}}
+      {{range .Urzadzenia}}<li>
+        {{if .Zablokowane}}<div class="wiersz">{{else}}<label class="wiersz">{{end}}
+          {{template "ikona" .Typ}}
+          <span class="tekst">
+            <strong>{{.Nazwa}}</strong>
+            {{if .Zablokowane}}<small>{{.NazwaProfilu}}, włączono {{.Od}}</small>{{end}}
+            {{if .Polaczone}}{{if not .Zablokowane}}<small>{{.Kontakt}}</small>{{end}}{{else}}<small class="ostrzezenie">{{.Kontakt}}</small>{{end}}
+          </span>
         {{if .Zablokowane}}<span class="plakietka">Zablokowany</span></div>
-        {{else}}<input type="checkbox" class="pole" name="urzadzenie" value="{{.ID}}" checked aria-label="Zablokuj {{.Nazwa}}"></label>{{end}}</li>
-      {{end}}
+        {{else}}<input type="checkbox" class="pole" name="urzadzenie" value="{{.ID}}" checked aria-label="Zablokuj {{.Nazwa}}"></label>
+        <label class="wybor-profilu"><span>Profil</span>
+          <select name="profil-{{.ID}}" aria-label="Profil dla {{.Nazwa}}">{{$wybrany := .Profil}}{{range $profile}}<option value="{{.ID}}"{{if eq .ID $wybrany}} selected{{end}}>{{.Nazwa}}</option>{{end}}</select>
+        </label>{{end}}
+      </li>{{end}}
     </ul>
-    {{if .Wolne}}
-    <h2 id="profile">Co zablokować</h2>
-    <div class="grupa" role="radiogroup" aria-labelledby="profile">
-      {{range $i, $p := .Profile}}<label class="wiersz">
-        <span class="tekst"><strong>{{$p.Nazwa}}</strong><small>{{$p.Opis}}</small></span>
-        <input type="radio" name="profil" value="{{$p.ID}}"{{if eq $i 0}} checked{{end}}>
-      </label>{{end}}
-    </div>
-    <button class="glowny duzy">Włącz blokadę</button>
-    {{end}}
+    {{if .Wolne}}<button class="glowny duzy">Włącz blokadę</button>{{end}}
   </form>
 
   {{if .Zablokowane}}{{if .Testowy}}
@@ -48,4 +43,4 @@
     <p>Tego przycisku nie będzie, gdy zacznie działać karta NFC.</p>
   </form>
   {{else}}<p class="podpowiedz">Aby odblokować, przyłóż kartę do iPhone'a.</p>{{end}}{{end}}
-</main>{{end}}
+</main>{{template "stopka"}}{{end}}

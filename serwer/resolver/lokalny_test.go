@@ -2,6 +2,7 @@ package resolver
 
 import (
 	"net"
+	"net/netip"
 	"strings"
 	"testing"
 
@@ -9,7 +10,7 @@ import (
 )
 
 func TestLokalnyRozpoznawanie(t *testing.T) {
-	oba, tylkoMac := &Lokalny{Mac: "mac", Telefon: "telefon"}, &Lokalny{Mac: "mac"}
+	oba, tylkoMac := &Lokalny{Ten: "mac", Siec: func(netip.Addr) string { return "telefon" }}, &Lokalny{Ten: "mac"}
 	for ip, chce := range map[string]string{"127.0.0.1": "mac", "192.168.77.77": "telefon", "10.99.1.2": "telefon", "8.8.8.8": "", "2001:db8::1": ""} {
 		if jest := oba.rozpoznaj(&net.UDPAddr{IP: net.ParseIP(ip), Port: 5}); jest != chce {
 			t.Errorf("%s: %q, oczekiwano %q", ip, jest, chce)
@@ -23,7 +24,7 @@ func TestLokalnyRozpoznawanie(t *testing.T) {
 func TestLokalnyDNS(t *testing.T) {
 	l := &Lokalny{
 		DoH: &DoH{Obserwowane: func() *Reguly { return nil }, Zewnetrzny: &atrapa{}},
-		Mac: "mac",
+		Ten: "mac",
 		ZnajdzID: func(id string) (Urzadzenie, bool) {
 			return Urzadzenie{Blokada: NoweReguly([]string{"tiktok.com"}, nil), Pozwol: func() bool { return true }}, id == "mac"
 		},

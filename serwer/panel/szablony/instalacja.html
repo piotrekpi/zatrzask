@@ -1,0 +1,55 @@
+{{define "tytul"}}Instalacja{{end}}
+{{define "tresc"}}<main class="instalacja">
+  <img src="/statyczne/ikona.svg" alt="" width="56" height="56">
+  <h1>Zatrzask na: {{.Nazwa}}</h1>
+  {{if eq .Typ "ios"}}
+  <p class="podtytul">Otwórz tę stronę w Safari na iPhonie lub iPadzie.</p>
+  <a class="przycisk glowny duzy" href="{{.Plik}}">Pobierz profil DNS</a>
+  <ol class="kroki">
+    <li>Naciśnij przycisk i wybierz <b>Pozwól</b>.</li>
+    <li>Otwórz <b>Ustawienia</b> i u góry wybierz <b>Pobrano profil</b>.</li>
+    <li>Naciśnij <b>Zainstaluj</b> i wpisz kod telefonu.</li>
+  </ol>
+  <p class="opis-dol">Napis „Niezweryfikowany” jest normalny. Oznacza, że profil nie ma płatnego podpisu.</p>
+  <h2>Usuwanie</h2>
+  <p>Ustawienia → Ogólne → VPN i zarządzanie urządzeniem → Zatrzask → Usuń profil.</p>
+  {{else if eq .Typ "macos"}}
+  <p class="podtytul">Otwórz tę stronę na Macu.</p>
+  <a class="przycisk glowny duzy" href="{{.Plik}}">Pobierz profil DNS</a>
+  <ol class="kroki">
+    <li>Otwórz pobrany plik <b>Zatrzask.mobileconfig</b>.</li>
+    <li>Wejdź w <b>Ustawienia systemowe → Ogólne → Zarządzanie urządzeniem</b>.</li>
+    <li>Kliknij dwa razy <b>Zatrzask</b>, a potem <b>Zainstaluj</b>.</li>
+  </ol>
+  <h2>Usuwanie</h2>
+  <p>W tym samym miejscu zaznacz Zatrzask i kliknij minus.</p>
+  {{else if eq .Typ "windows"}}
+  <p class="podtytul">Otwórz tę stronę na komputerze z Windows 10 lub 11.</p>
+  {{if .BrakPliku}}<p class="problem">Na tym serwerze nie ma instalatora dla Windows.</p>
+  {{else}}<a class="przycisk glowny duzy" href="{{.Plik}}">Pobierz instalator</a>{{end}}
+  <ol class="kroki">
+    <li>Uruchom <b>Zatrzask-instalator.exe</b>.</li>
+    <li>Jeśli Windows ostrzeże o nieznanej aplikacji, wybierz <b>Więcej informacji → Uruchom mimo to</b>. Program nie ma płatnego podpisu.</li>
+    <li>Zgódź się na uprawnienia administratora, wpisz <b>1</b> i naciśnij Enter.</li>
+  </ol>
+  <h2>Usuwanie</h2>
+  <p>Ustawienia → Aplikacje → Zainstalowane aplikacje → Zatrzask DNS → Odinstaluj.</p>
+  {{else}}
+  <p class="podtytul">Otwórz tę stronę na telefonie z Androidem. Zrobi to darmowa aplikacja Intra od Google, bo sam Android nie przyjmuje takiego adresu DNS.</p>
+  <a class="przycisk glowny duzy" href="https://play.google.com/store/apps/details?id=app.intra">1. Zainstaluj aplikację Intra</a>
+  <div class="kopiowanie">
+    <input id="adres" value="{{.AdresDNS}}" readonly aria-label="Adres DNS">
+    <button type="button" data-kopiuj="adres">2. Kopiuj adres</button>
+  </div>
+  <ol class="kroki" start="3">
+    <li>W aplikacji Intra otwórz menu → <b>Ustawienia → Wybierz serwer DoH</b>.</li>
+    <li>Zaznacz <b>URL własnego serwera</b>, wklej adres i zatwierdź.</li>
+    <li>Wróć i włącz Intrę. Zgódź się na połączenie VPN: działa tylko w telefonie i przejmuje sam DNS.</li>
+    <li>W ustawieniach Androida wyłącz <b>Prywatny DNS</b>. W ustawieniach VPN przy Intrze możesz włączyć <b>Stały VPN</b>.</li>
+  </ol>
+  <h2>Usuwanie</h2>
+  <p>Wyłącz lub odinstaluj aplikację Intra.</p>
+  {{end}}
+  <h2>Przeglądarka</h2>
+  <p>W Chrome, Edge i Brave wyłącz „Bezpieczny DNS”, jeśli wybrano w nim konkretnego dostawcę. Inaczej przeglądarka ominie blokadę.</p>
+</main>{{end}}

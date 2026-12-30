@@ -36,9 +36,10 @@ type konfiguracja struct {
 	kodTestowy string
 	skrotHasla string // pusty: skrót jest w pliku w katalogu danych
 	railway    bool
-	// Tryb lokalny: zwykły DNS dla tego komputera ("mac") albo także dla telefonu w sieci ("mac+telefon").
+	// Tryb lokalny: zwykły DNS dla tego komputera ("mac") albo także dla innych urządzeń w sieci ("mac+siec").
 	lokalny string
 	portDNS string
+	windows string // plik instalatora dla Windows, bez tajnego adresu
 }
 
 func wczytajKonfiguracje(env func(string) string) (konfiguracja, error) {
@@ -61,17 +62,18 @@ func wczytajKonfiguracje(env func(string) string) (konfiguracja, error) {
 		railway:    env("RAILWAY_ENVIRONMENT_ID") != "",
 		lokalny:    env("TRYB_LOKALNY"),
 		portDNS:    pierwsza(env("PORT_DNS"), "53"),
+		windows:    pierwsza(env("INSTALATOR_WINDOWS"), obokProgramu("zatrzask-windows.exe")),
 	}
 	switch k.lokalny {
 	case "":
-	case "mac", "mac+telefon":
+	case "mac", "mac+siec":
 		if k.railway || k.host != "" {
 			return k, errors.New("TRYB_LOKALNY nie może działać na publicznym serwerze")
 		}
 		// Adresy IP zamiast nazw: ten komputer pyta o nazwy właśnie nas.
 		k.zewnetrzne = strings.Fields(pierwsza(env("ZEWNETRZNY_DNS"), "https://1.1.1.1/dns-query https://8.8.8.8/dns-query"))
 	default:
-		return k, errors.New(`TRYB_LOKALNY może mieć wartość "mac" albo "mac+telefon"`)
+		return k, errors.New(`TRYB_LOKALNY może mieć wartość "mac" albo "mac+siec"`)
 	}
 	if k.railway && env("RAILWAY_VOLUME_MOUNT_PATH") == "" {
 		return k, errors.New("brak dysku (volume): każde wdrożenie kasowałoby stan blokady")
@@ -85,6 +87,14 @@ func wczytajKonfiguracje(env func(string) string) (konfiguracja, error) {
 		}
 	}
 	return k, nil
+}
+
+func obokProgramu(plik string) string {
+	exe, err := os.Executable()
+	if err != nil {
+		return plik
+	}
+	return filepath.Join(filepath.Dir(exe), plik)
 }
 
 type program struct {
@@ -110,7 +120,10 @@ func zbuduj(k konfiguracja) (*program, error) {
 	}
 	p := &panel.Panel{
 		Magazyn: m, Uslugi: uslugi, Skrot: bytes.TrimSpace(skrot),
-		HTTPS: k.host != "", Testowy: k.kodTestowy != "",
+		Lokalny: k.lokalny, Windows: k.windows, Testowy: k.kodTestowy != "",
+	}
+	if k.host != "" {
+		p.Adres = "https://" + k.host
 	}
 	strony, err := p.Handler()
 	if err != nil {
@@ -119,6 +132,19 @@ func zbuduj(k konfiguracja) (*program, error) {
 	doh := &resolver.DoH{Znajdz: m.Znajdz, Obserwowane: m.Obserwowane, Zewnetrzny: resolver.NowyZewnetrzny(k.zewnetrzne)}
 	mux := http.NewServeMux()
 	mux.Handle("/dns/{token}", doh)
+	mux.HandleFunc("GET /stan/{token}", func(w http.ResponseWriter, r *http.Request) {
+		u, jest := m.Znajdz(r.PathValue("token"))
+		switch {
+		case !jest:
+			http.NotFound(w, r)
+		case !u.Pozwol():
+			http.Error(w, "za dużo zapytań", http.StatusTooManyRequests)
+		case u.Blokada != nil:
+			io.WriteString(w, "zablokowane\n")
+		default:
+			io.WriteString(w, "wolne\n")
+		}
+	})
 	mux.HandleFunc("GET /zdrowie", func(w http.ResponseWriter, _ *http.Request) { io.WriteString(w, "OK\n") })
 	mux.Handle("/", strony)
 	if k.kodTestowy != "" {
@@ -174,9 +200,9 @@ func uruchom() error {
 	}
 	if k.lokalny != "" {
 		k.nasluch = "127.0.0.1" // panel bez HTTPS tylko dla tego komputera
-		l := &resolver.Lokalny{DoH: p.doh, ZnajdzID: p.magazyn.ZnajdzID, Mac: blokada.Mac}
-		if k.lokalny == "mac+telefon" {
-			l.Telefon = blokada.Telefon
+		l := &resolver.Lokalny{DoH: p.doh, ZnajdzID: p.magazyn.ZnajdzID, Ten: blokada.Mac}
+		if k.lokalny == "mac+siec" {
+			l.Siec = p.magazyn.PoIP
 		}
 		// 0.0.0.0, bo macOS pozwala wtedy użyć portu 53 bez sudo. Obcych odrzuca Lokalny.
 		zamknij, err := l.Uruchom("0.0.0.0:" + k.portDNS)

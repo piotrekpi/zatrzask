@@ -1,0 +1,13 @@
+{{define "tytul"}}Urządzenia{{end}}
+{{define "tresc"}}{{template "menu" "urzadzenia"}}
+<main>
+  <div class="naglowek"><h1>Urządzenia</h1><a class="przycisk" href="/urzadzenia/nowe">Dodaj urządzenie</a></div>
+  <ul class="grupa">
+    {{range .}}<li><a class="wiersz" href="/urzadzenia/{{.ID}}">
+      {{template "ikona" .Typ}}
+      <span class="tekst"><strong>{{.Nazwa}}</strong><small{{if not .Polaczone}} class="ostrzezenie"{{end}}>{{.Kontakt}}</small></span>
+      {{if .Zablokowane}}<span class="plakietka">Zablokowany</span>{{end}}
+      {{template "strzalka"}}
+    </a></li>{{end}}
+  </ul>
+</main>{{template "stopka"}}{{end}}

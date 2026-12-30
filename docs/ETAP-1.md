@@ -1,6 +1,6 @@
 # Etap 1: resolver
 
-Serwer odpowiada na zapytania DNS dwóch urządzeń i blokuje domeny z `serwer/uslugi.json`.
+Serwer odpowiada na zapytania DNS Twoich urządzeń i blokuje domeny z `serwer/uslugi.json`.
 
 Test na własnym Macu opisuje [LOKALNIE.md](LOKALNIE.md).
 
@@ -34,9 +34,10 @@ Po wdrożeniu uruchom ten sam test z adresem `https://…up.railway.app`.
 |---|---|
 | `TRYB_TESTOWY` | Włącza wyłącznik testowy. Bez niej on nie istnieje. |
 | `HASLO_PANELU_SKROT` | Skrót hasła do panelu. Lokalnie zastępuje ją plik `dane/haslo`. |
-| `TRYB_LOKALNY` | Zwykły DNS w sieci domowej: `mac` albo `mac+telefon`. Nie działa na hostingu. |
+| `TRYB_LOKALNY` | Zwykły DNS w sieci domowej: `mac` albo `mac+siec`. Nie działa na hostingu. |
 | `ZEWNETRZNY_DNS` | Zewnętrzne resolvery DoH po spacji. Domyślnie Cloudflare, a w razie awarii Google. |
 | `PUBLICZNY_HOST` | Własna domena. Domyślnie adres z Railway. |
+| `INSTALATOR_WINDOWS` | Plik programu dla Windows. Domyślnie `zatrzask-windows.exe` obok serwera (dodaje go Dockerfile). |
 | `KATALOG_DANYCH` | Miejsce na stan. Domyślnie dysk Railway, a lokalnie `dane/`. |
 
 ## Warto wiedzieć

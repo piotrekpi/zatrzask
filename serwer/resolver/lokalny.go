@@ -9,12 +9,12 @@ import (
 )
 
 // Lokalny to zwykły DNS na czas testów w domowej sieci, bez HTTPS i tajnych adresów.
-// Urządzenia rozpoznaje po sieci: ten komputer to Mac, reszta sieci lokalnej to telefon.
+// Urządzenia rozpoznaje po adresie IP.
 type Lokalny struct {
 	DoH      *DoH
 	ZnajdzID func(id string) (Urzadzenie, bool)
-	Mac      string
-	Telefon  string // puste: inne urządzenia w sieci nie dostaną odpowiedzi
+	Ten      string                  // ID komputera, na którym działa serwer
+	Siec     func(netip.Addr) string // ID innego urządzenia w sieci; nil: inne nie dostaną odpowiedzi
 }
 
 func (l *Lokalny) ServeDNS(w dns.ResponseWriter, q *dns.Msg) {
@@ -40,10 +40,10 @@ func (l *Lokalny) rozpoznaj(zdalny net.Addr) string {
 		return ""
 	}
 	if z.IsLoopback() || wlasnyAdres(z) {
-		return l.Mac
+		return l.Ten
 	}
-	if z.IsPrivate() || z.IsLinkLocalUnicast() {
-		return l.Telefon
+	if l.Siec != nil && (z.IsPrivate() || z.IsLinkLocalUnicast()) {
+		return l.Siec(z)
 	}
 	return ""
 }

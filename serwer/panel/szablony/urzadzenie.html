@@ -1,0 +1,64 @@
+{{define "tytul"}}{{.Nazwa}}{{end}}
+{{define "tresc"}}{{template "menu" "urzadzenia"}}
+<main>
+  <a class="wstecz" href="/urzadzenia">{{template "strzalka"}}Urządzenia</a>
+  <h1>{{.Nazwa}}</h1>
+  <p class="podtytul">{{.NazwaTypu}}. <span{{if not .Polaczone}} class="ostrzezenie"{{end}}>{{.Kontakt}}</span></p>
+  {{with .Problem}}<p class="problem" role="alert">{{.}}</p>{{end}}
+
+  <h2>Instalacja DNS</h2>
+  {{if .Link}}
+  <div class="karta">
+    <a class="przycisk glowny" href="{{.Link}}">Zainstaluj na tym urządzeniu</a>
+    <p>Jesteś teraz na innym? Zeskanuj na nim ten kod albo otwórz link.</p>
+    {{.QR}}
+    <div class="kopiowanie">
+      <input id="link" value="{{.Link}}" readonly aria-label="Link do instalacji">
+      <button type="button" data-kopiuj="link">Kopiuj</button>
+    </div>
+    <small>Link działa 30 minut. Nie wysyłaj go nikomu, bo daje dostęp do Twojego DNS.</small>
+  </div>
+  {{else if .TenSerwer}}
+  <p class="karta">Na tym komputerze działa serwer. DNS ustawia na nim skrypt startowy.</p>
+  {{else if ne .Lokalny "mac+siec"}}
+  <p class="karta">{{if .Lokalny}}Uruchom Zatrzask z opcją 2, żeby działał też na innych urządzeniach w Twojej sieci Wi-Fi.{{else}}Instalator zadziała, gdy serwer będzie miał publiczny adres HTTPS.{{end}}</p>
+  {{else}}
+  <div class="karta">
+    <p>Zatrzask działa teraz tylko w Twojej sieci Wi-Fi, więc DNS ustawia się ręcznie. Instalator zadziała po wdrożeniu na hosting.</p>
+    <ol>
+      {{if eq .Typ "ios"}}
+      <li>Ustawienia → Wi-Fi → (i) przy sieci. Przepisz stamtąd <b>Adres IP</b> do pola niżej.</li>
+      <li>Skonfiguruj DNS → Ręcznie. Usuń wpisane serwery i dodaj <b>{{.AdresDNS}}</b>.</li>
+      <li>Po teście wróć tam i wybierz Automatycznie.</li>
+      {{else if eq .Typ "android"}}
+      <li>Ustawienia → Sieć i internet → Prywatny DNS → Wyłączony.</li>
+      <li>Otwórz szczegóły sieci Wi-Fi. Przepisz <b>adres IP</b> do pola niżej.</li>
+      <li>Edytuj sieć → Ustawienia IP → Statyczny. W polach DNS 1 i DNS 2 wpisz <b>{{.AdresDNS}}</b>.</li>
+      <li>Po teście przywróć DHCP i Prywatny DNS.</li>
+      {{else if eq .Typ "windows"}}
+      <li>Ustawienia → Sieć i internet → Wi-Fi → właściwości sieci. Przepisz <b>adres IPv4</b> do pola niżej.</li>
+      <li>Przypisanie serwera DNS → Edytuj → Ręczne → IPv4. Preferowany DNS: <b>{{.AdresDNS}}</b>.</li>
+      <li>Po teście wróć tam i wybierz Automatyczne (DHCP).</li>
+      {{else}}
+      <li>Ustawienia systemowe → Sieć → Wi-Fi → Szczegóły → TCP/IP. Przepisz <b>adres IP</b> do pola niżej.</li>
+      <li>W zakładce DNS dodaj serwer <b>{{.AdresDNS}}</b>.</li>
+      <li>Po teście usuń go z listy.</li>
+      {{end}}
+    </ol>
+  </div>
+  {{end}}
+
+  <form method="post" action="/urzadzenia/{{.ID}}">
+    <label for="nazwa">Nazwa</label>
+    <input id="nazwa" name="nazwa" value="{{.Formularz.Nazwa}}" maxlength="40" required autocomplete="off">
+    {{if and .Lokalny (not .TenSerwer)}}
+    <label for="adres_ip">Adres IP w Twojej sieci</label>
+    <p class="opis" id="opis-ip">Po nim Zatrzask rozpoznaje to urządzenie.</p>
+    <input id="adres_ip" name="adres_ip" value="{{.Formularz.AdresIP}}" placeholder="np. 192.168.1.20" autocomplete="off" inputmode="decimal" aria-describedby="opis-ip"{{if .Zablokowane}} readonly{{end}}>
+    {{end}}
+    <button class="zapisz">Zapisz zmiany</button>
+  </form>
+  {{if .MoznaUsunc}}
+  <form method="post" action="/urzadzenia/{{.ID}}/usun" class="usuwanie" data-tytul="Usunąć {{.Nazwa}}?" data-opis="Najpierw odinstaluj Zatrzask na tym urządzeniu. Inaczej może stracić internet." data-tak="Usuń"><button class="usun">Usuń urządzenie</button></form>
+  {{end}}
+</main>{{template "stopka"}}{{end}}

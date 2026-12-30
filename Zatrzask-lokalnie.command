@@ -72,11 +72,11 @@ fi
 echo
 echo "Co ma używać Zatrzasku?"
 echo "  1) tylko ten Mac"
-echo "  2) ten Mac i iPhone w tej samej sieci Wi-Fi"
+echo "  2) ten Mac i inne urządzenia w tej samej sieci Wi-Fi"
 echo "  3) nic, chcę tylko obejrzeć panel"
 read -r -p "Wybierz 1, 2 lub 3: " WYBOR || exit 1
 case "$WYBOR" in
-  1) TRYB=mac ;; 2) TRYB=mac+telefon ;; 3) TRYB="" ;; *) blad "wybierz 1, 2 lub 3" ;;
+  1) TRYB=mac ;; 2) TRYB=mac+siec ;; 3) TRYB="" ;; *) blad "wybierz 1, 2 lub 3" ;;
 esac
 
 SIEC=""
@@ -109,11 +109,10 @@ fi
 echo
 echo "Zatrzask działa: http://localhost:$PORT"
 [ -z "$TRYB" ] || echo "Mac ($SIEC) używa go jako DNS."
-if [ "$TRYB" = mac+telefon ]; then
+if [ "$TRYB" = mac+siec ]; then
   KARTA="$(route -n get default | awk '/interface:/ { print $2 }')"
-  echo "iPhone: Ustawienia > Wi-Fi > (i) przy sieci > Skonfiguruj DNS > Ręcznie."
-  echo "        Usuń wpisane serwery i dodaj: $(ipconfig getifaddr "$KARTA")"
-  echo "        Po teście wróć tam i wybierz Automatycznie."
+  echo "Inne urządzenia: ustaw na nich DNS na $(ipconfig getifaddr "$KARTA")"
+  echo "Kroki dla każdego są w panelu, w zakładce Urządzenia."
 fi
 echo "Nie zamykaj tego okna. Ctrl+C kończy i przywraca zwykły DNS."
 echo

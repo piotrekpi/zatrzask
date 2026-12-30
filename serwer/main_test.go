@@ -65,6 +65,7 @@ func TestTrybTestowy(t *testing.T) {
 		{z, "POST", "/test/wlacz/mac/nauka", "Bearer " + kod, 200},
 		{z, "POST", "/test/wlacz/mac/noc", "Bearer " + kod, 409},
 		{z, "POST", "/test/wylacz/mac", "Bearer " + kod, 200},
+		{z, "GET", "/stan/zgaduje", "", 404},
 		{z, "POST", "/test/wylacz/inne", "Bearer " + kod, 400},
 	} {
 		if status, _ := zapytaj(p.k, p.metoda, p.sciezka, p.naglowek); status != p.status {
@@ -85,7 +86,7 @@ func TestKonfiguracja(t *testing.T) {
 		{map[string]string{"RAILWAY_ENVIRONMENT_ID": "x"}, false},
 		{map[string]string{"RAILWAY_ENVIRONMENT_ID": "x", "RAILWAY_VOLUME_MOUNT_PATH": "/dane"}, true},
 		{map[string]string{"TRYB_TESTOWY": "krotki"}, false},
-		{map[string]string{"TRYB_LOKALNY": "mac+telefon"}, true},
+		{map[string]string{"TRYB_LOKALNY": "mac+siec"}, true},
 		{map[string]string{"TRYB_LOKALNY": "tak"}, false},
 		{map[string]string{"TRYB_LOKALNY": "mac", "PUBLICZNY_HOST": "a.pl"}, false},
 		{map[string]string{"ZEWNETRZNY_DNS": "http://1.1.1.1/dns-query"}, false},

@@ -1,4 +1,4 @@
-// Package panel to strony WWW: logowanie, blokada i profile.
+// Package panel to strony WWW: logowanie, blokada, urządzenia i profile.
 package panel
 
 import (
@@ -41,13 +41,16 @@ type Panel struct {
 	Magazyn *blokada.Magazyn
 	Uslugi  *blokada.Uslugi
 	Skrot   []byte // skrót bcrypt hasła
-	HTTPS   bool   // serwer jest publiczny i stoi za HTTPS
+	Adres   string // publiczny adres https://...; pusty przy pracy lokalnej
+	Lokalny string // tryb lokalny: "", "mac" albo "mac+siec"
+	Windows string // plik instalatora dla Windows
 	Testowy bool   // pokazuje wyłącznik testowy (do usunięcia po etapie 4)
 
 	szablony map[string]*template.Template
 	mu       sync.Mutex
 	sesje    map[[32]byte]time.Time // skrót ciasteczka -> koniec ważności
 	proby    map[string]*rate.Limiter
+	kody     map[string]kodInstalacji
 }
 
 // SkrotHasla sprawdza hasło i zwraca jego skrót do zapisania.
@@ -65,9 +68,9 @@ func (p *Panel) Handler() (http.Handler, error) {
 	if _, err := bcrypt.Cost(p.Skrot); err != nil {
 		return nil, errors.New("skrót hasła do panelu jest niepoprawny")
 	}
-	p.sesje, p.proby = map[[32]byte]time.Time{}, map[string]*rate.Limiter{}
+	p.sesje, p.proby, p.kody = map[[32]byte]time.Time{}, map[string]*rate.Limiter{}, map[string]kodInstalacji{}
 	p.szablony = map[string]*template.Template{}
-	for _, n := range []string{"logowanie", "glowna", "profile", "profil", "blad"} {
+	for _, n := range []string{"logowanie", "glowna", "profile", "profil", "urzadzenia", "noweurzadzenie", "urzadzenie", "instalacja", "blad"} {
 		t, err := template.New("").Funcs(template.FuncMap{"zawiera": slices.Contains[[]string]}).
 			ParseFS(plikiSzablonow, "szablony/uklad.html", "szablony/"+n+".html")
 		if err != nil {
@@ -91,6 +94,15 @@ func (p *Panel) Handler() (http.Handler, error) {
 	mux.HandleFunc("GET /profile/{id}", p.chronione(p.profil))
 	mux.HandleFunc("POST /profile/zapisz", p.chronione(p.zapiszProfil))
 	mux.HandleFunc("POST /profile/{id}/usun", p.chronione(p.usunProfil))
+	mux.HandleFunc("GET /urzadzenia", p.chronione(p.urzadzenia))
+	mux.HandleFunc("GET /urzadzenia/nowe", p.chronione(p.noweUrzadzenie))
+	mux.HandleFunc("POST /urzadzenia/nowe", p.chronione(p.dodajUrzadzenie))
+	mux.HandleFunc("GET /urzadzenia/{id}", p.chronione(p.urzadzenie))
+	mux.HandleFunc("POST /urzadzenia/{id}", p.chronione(p.zmienUrzadzenie))
+	mux.HandleFunc("POST /urzadzenia/{id}/usun", p.chronione(p.usunUrzadzenie))
+	// Bez logowania, bo otwiera je instalowane urządzenie. Chroni je jednorazowy kod.
+	mux.HandleFunc("GET /instaluj/{kod}", p.instalacja)
+	mux.HandleFunc("GET /instaluj/{kod}/{plik}", p.plikInstalacji)
 	if p.Testowy {
 		mux.HandleFunc("POST /testowe-wylaczenie", p.chronione(p.wylaczTestowo))
 	}
@@ -104,7 +116,7 @@ func (p *Panel) naglowki(h http.Handler) http.Handler {
 		n.Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
 		n.Set("X-Content-Type-Options", "nosniff")
 		n.Set("Referrer-Policy", "same-origin")
-		if p.HTTPS {
+		if p.Adres != "" {
 			n.Set("Strict-Transport-Security", "max-age=31536000")
 		}
 		if !strings.HasPrefix(r.URL.Path, "/statyczne/") {
@@ -184,7 +196,7 @@ func (p *Panel) wyloguj(w http.ResponseWriter, r *http.Request) {
 func (p *Panel) ustawCiasteczko(w http.ResponseWriter, wartosc string, wiek int) {
 	http.SetCookie(w, &http.Cookie{
 		Name: ciasteczko, Value: wartosc, Path: "/", MaxAge: wiek,
-		HttpOnly: true, Secure: p.HTTPS, SameSite: http.SameSiteStrictMode,
+		HttpOnly: true, Secure: p.Adres != "", SameSite: http.SameSiteStrictMode,
 	})
 }
 
@@ -202,7 +214,7 @@ func (p *Panel) wolnoProbowac(adres string) bool {
 }
 
 func (p *Panel) adresKlienta(r *http.Request) string {
-	if ip := r.Header.Get("X-Real-IP"); p.HTTPS && ip != "" { // ustawia go serwer brzegowy hostingu
+	if ip := r.Header.Get("X-Real-IP"); p.Adres != "" && ip != "" { // ustawia go serwer brzegowy hostingu
 		return ip
 	}
 	host, _, _ := net.SplitHostPort(r.RemoteAddr)
@@ -212,14 +224,15 @@ func (p *Panel) adresKlienta(r *http.Request) string {
 // --- blokada ---
 
 type widokUrzadzenia struct {
-	ID, Nazwa, Profil, Od, Kontakt string
-	Zablokowane, Polaczone         bool
+	blokada.Status
+	NazwaTypu, NazwaProfilu, Od, Kontakt string
+	Zablokowane, Polaczone               bool
 }
 
 type widokGlowny struct {
 	Urzadzenia  []widokUrzadzenia
 	Profile     []wierszProfilu
-	Zablokowane string // np. "iPhone i Mac"; puste, gdy nic nie jest zablokowane
+	Zablokowane string // np. "iPhone, iPad i Mac"; puste, gdy nic nie jest zablokowane
 	Wolne       bool   // jest jeszcze co zablokować
 	Testowy     bool
 	Problem     string
@@ -233,27 +246,45 @@ func (p *Panel) pokazGlowna(w http.ResponseWriter, status int, problem string) {
 	v := widokGlowny{Profile: p.wierszeProfili(), Testowy: p.Testowy, Problem: problem}
 	var zablokowane []string
 	for _, s := range p.Magazyn.Statusy() {
-		u := widokUrzadzenia{ID: s.ID, Nazwa: s.Nazwa, Kontakt: "Nie łączy się z Zatrzaskiem"}
-		if temu := time.Since(s.Kontakt); !s.Kontakt.IsZero() {
-			u.Polaczone = temu < 15*time.Minute
-			u.Kontakt = "Ostatnie połączenie " + opisCzasu(temu)
-		}
-		if s.Blokada != nil {
-			u.Zablokowane = true
+		u := p.widok(s)
+		if u.Zablokowane {
 			zablokowane = append(zablokowane, s.Nazwa)
-			u.Od = opisCzasu(time.Since(s.Blokada.Od))
-			for _, x := range v.Profile {
-				if x.ID == s.Blokada.Profil {
-					u.Profil = x.Nazwa
-				}
-			}
 		} else {
 			v.Wolne = true
 		}
 		v.Urzadzenia = append(v.Urzadzenia, u)
 	}
-	v.Zablokowane = strings.Join(zablokowane, " i ")
+	v.Zablokowane = wylicz(zablokowane)
 	p.pokaz(w, status, "glowna", v)
+}
+
+func (p *Panel) widok(s blokada.Status) widokUrzadzenia {
+	u := widokUrzadzenia{Status: s, Kontakt: "Brak połączenia"}
+	for _, t := range blokada.Typy {
+		if t.ID == s.Typ {
+			u.NazwaTypu = t.Nazwa
+		}
+	}
+	if temu := time.Since(s.Kontakt); !s.Kontakt.IsZero() {
+		u.Kontakt = "Ostatnie połączenie " + opisCzasu(temu)
+		if temu < 15*time.Minute {
+			u.Polaczone, u.Kontakt = true, "Połączono"
+		}
+	}
+	if s.Blokada != nil {
+		u.Zablokowane, u.Od = true, opisCzasu(time.Since(s.Blokada.Od))
+		x, _ := p.znajdzProfil(s.Blokada.Profil)
+		u.NazwaProfilu = x.Nazwa
+	}
+	return u
+}
+
+// wylicz łączy nazwy: "A", "A i B", "A, B i C".
+func wylicz(n []string) string {
+	if len(n) < 2 {
+		return strings.Join(n, "")
+	}
+	return strings.Join(n[:len(n)-1], ", ") + " i " + n[len(n)-1]
 }
 
 func opisCzasu(d time.Duration) string {
@@ -275,12 +306,20 @@ func (p *Panel) wlacz(w http.ResponseWriter, r *http.Request) {
 		p.pokazGlowna(w, http.StatusBadRequest, "Wybierz co najmniej jedno urządzenie.")
 		return
 	}
-	err := p.Magazyn.Wlacz(r.PostForm.Get("profil"), r.PostForm["urzadzenie"]...)
+	var wybory []blokada.Wybor
+	for _, id := range r.PostForm["urzadzenie"] {
+		wybory = append(wybory, blokada.Wybor{Urzadzenie: id, Profil: r.PostForm.Get("profil-" + id)})
+	}
+	err := p.Magazyn.Wlacz(wybory...)
 	p.poZmianie(w, r, err, "/", func(tresc string) { p.pokazGlowna(w, http.StatusBadRequest, tresc) })
 }
 
 func (p *Panel) wylaczTestowo(w http.ResponseWriter, r *http.Request) {
-	err := p.Magazyn.Wylacz(blokada.Telefon, blokada.Mac)
+	var wszystkie []string
+	for _, s := range p.Magazyn.Statusy() {
+		wszystkie = append(wszystkie, s.ID)
+	}
+	err := p.Magazyn.Wylacz(wszystkie...)
 	p.poZmianie(w, r, err, "/", func(tresc string) { p.pokazGlowna(w, http.StatusBadRequest, tresc) })
 }
 

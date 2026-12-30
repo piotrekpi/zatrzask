@@ -50,7 +50,7 @@ func TestBlokadaOsobnaIPrzezywaRestart(t *testing.T) {
 	if blokuje(m, Telefon, "tiktok.com.") {
 		t.Fatal("nowy serwer nie powinien blokować")
 	}
-	if err := m.Wlacz("nauka", Telefon); err != nil {
+	if err := m.Wlacz(Wybor{Telefon, "nauka"}); err != nil {
 		t.Fatal(err)
 	}
 	m2 := otworz(t, katalog) // jak po restarcie
@@ -63,7 +63,7 @@ func TestBlokadaOsobnaIPrzezywaRestart(t *testing.T) {
 	if blokuje(m2, Mac, "www.tiktok.com.") {
 		t.Error("blokada telefonu objęła Maca")
 	}
-	if err := m2.Wlacz("noc", Telefon); !errors.Is(err, ErrJuzZablokowane) {
+	if err := m2.Wlacz(Wybor{Telefon, "noc"}); !errors.Is(err, ErrJuzZablokowane) {
 		t.Errorf("zmiana profilu w trakcie blokady: %v", err)
 	}
 	if err := m2.Wylacz(Telefon); err != nil || blokuje(m2, Telefon, "tiktok.com.") {
@@ -73,10 +73,10 @@ func TestBlokadaOsobnaIPrzezywaRestart(t *testing.T) {
 
 func TestZleDane(t *testing.T) {
 	m := otworz(t, t.TempDir())
-	if err := m.Wlacz("nauka", "lodowka"); !errors.Is(err, ErrNieznaneUrzadzenie) {
+	if err := m.Wlacz(Wybor{"lodowka", "nauka"}); !errors.Is(err, ErrNieznaneUrzadzenie) {
 		t.Error(err)
 	}
-	if err := m.Wlacz("nic", Mac); !errors.Is(err, ErrNieznanyProfil) {
+	if err := m.Wlacz(Wybor{Mac, "nic"}); !errors.Is(err, ErrNieznanyProfil) {
 		t.Error(err)
 	}
 	for _, tok := range []string{"", "zly", strings.Repeat("A", 32)} {
@@ -99,7 +99,7 @@ func TestUszkodzonyPlikNieWylaczaBlokady(t *testing.T) {
 func TestNieudanyZapisNieZmieniaStanu(t *testing.T) {
 	katalog := t.TempDir()
 	m := otworz(t, katalog)
-	m.Wlacz("nauka", Mac)
+	m.Wlacz(Wybor{Mac, "nauka"})
 	os.RemoveAll(katalog)
 	if err := m.Wylacz(Mac); err == nil || !blokuje(m, Mac, "x.com.") {
 		t.Errorf("stan zmienił się mimo nieudanego zapisu: %v", err)
@@ -115,7 +115,7 @@ func TestPlikUprawnieniaIWlasnyHost(t *testing.T) {
 	}
 	m.stan.Profile[0].Domeny = []string{"example.app"}
 	m.przelicz()
-	m.Wlacz("nauka", Telefon)
+	m.Wlacz(Wybor{Telefon, "nauka"})
 	if blokuje(m, Telefon, "zatrzask.example.app.") || !blokuje(m, Telefon, "inne.example.app.") {
 		t.Error("własny adres serwera musi zawsze działać")
 	}
@@ -123,7 +123,7 @@ func TestPlikUprawnieniaIWlasnyHost(t *testing.T) {
 
 func TestListyUslug(t *testing.T) {
 	m := otworz(t, t.TempDir())
-	m.Wlacz("nauka", Telefon)
+	m.Wlacz(Wybor{Telefon, "nauka"})
 	for _, d := range []string{"www.instagram.com.", "m.facebook.com.", "rr1---sn-abc.googlevideo.com.", "api.x.com.", "v16-webapp.tiktokcdn-eu.com."} {
 		if !blokuje(m, Telefon, d) {
 			t.Errorf("%s powinna być zablokowana", d)

@@ -14,11 +14,18 @@ Stan na grudzień 2026.
 
 - Wyłączenie DNS lub usunięcie profilu w Ustawieniach.
 - VPN, iCloud Private Relay i „Bezpieczny DNS” w Chrome, Edge i Brave.
+- Zainstalowanie DNS innego, niezablokowanego urządzenia z panelu.
 - Aplikacje z własnym DNS lub stałymi adresami IP.
 - Otwarte połączenia i pamięć podręczna DNS: strona może jeszcze chwilę działać.
 - Właściciel serwera: ma dostęp do Railway, więc może zmienić kod lub zatrzymać usługę.
 
 DNS widzi domenę, a nie podstronę. Nie zamyka też aplikacji: otworzą się, ale bez treści.
+
+## Windows i Android
+
+- Zobacz [URZADZENIA.md](URZADZENIA.md).
+- Na komputerze z Windows nie zadziałają nazwy z domowej sieci (np. `drukarka.lan`) ani strony
+  logowania w publicznym Wi-Fi. Na ten czas zatrzymaj usługę „Zatrzask DNS”.
 
 ## Karta NFC
 

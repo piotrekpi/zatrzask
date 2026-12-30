@@ -36,4 +36,4 @@
   {{if and .Profil.ID (not .Uzywany)}}
   <form method="post" action="/profile/{{.Profil.ID}}/usun" class="usuwanie" data-tytul="Usunąć profil {{.Profil.Nazwa}}?" data-opis="Tego nie da się cofnąć." data-tak="Usuń"><button class="usun">Usuń profil</button></form>
   {{end}}
-</main>{{end}}
+</main>{{template "stopka"}}{{end}}

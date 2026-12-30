@@ -22,7 +22,7 @@ func TestProfilBezBlokady(t *testing.T) {
 	if p.ID != id || p.Nazwa != "Egzamin sesja" || !slices.Equal(p.Uslugi, []string{"youtube"}) || !slices.Equal(p.Domeny, []string{"www.reddit.com"}) {
 		t.Errorf("%+v", p)
 	}
-	if err := m.Wlacz(id, Telefon, Mac); err != nil {
+	if err := m.Wlacz(Wybor{Telefon, id}, Wybor{Mac, id}); err != nil {
 		t.Fatal(err)
 	}
 	for d, chce := range map[string]bool{"www.reddit.com.": true, "m.youtube.com.": true, "music.youtube.com.": false, "tiktok.com.": false} {
@@ -46,7 +46,7 @@ func TestAktywnyProfilMoznaTylkoZaostrzyc(t *testing.T) {
 	if _, err := m.ZapiszProfil(p); err != nil {
 		t.Fatal(err)
 	}
-	m.Wlacz(p.ID, Telefon)
+	m.Wlacz(Wybor{Telefon, p.ID})
 
 	for nazwa, zmien := range map[string]func(*Profil){
 		"wyłączenie usługi": func(p *Profil) { p.Uslugi = nil },
@@ -83,11 +83,11 @@ func TestAktywnyProfilMoznaTylkoZaostrzyc(t *testing.T) {
 
 func TestWlaczWszystkoAlboNic(t *testing.T) {
 	m := otworz(t, t.TempDir())
-	m.Wlacz("nauka", Mac)
-	if m.Wlacz("noc", Telefon, Mac) == nil || blokuje(m, Telefon, "x.com.") {
+	m.Wlacz(Wybor{Mac, "nauka"})
+	if m.Wlacz(Wybor{Telefon, "noc"}, Wybor{Mac, "noc"}) == nil || blokuje(m, Telefon, "x.com.") {
 		t.Error("częściowo włączona blokada")
 	}
-	if m.Wlacz("noc") == nil {
+	if m.Wlacz() == nil {
 		t.Error("włączono blokadę bez urządzeń")
 	}
 }

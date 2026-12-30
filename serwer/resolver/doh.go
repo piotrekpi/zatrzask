@@ -117,9 +117,9 @@ func (d *DoH) odpowiedz(ctx context.Context, blokada *Reguly, pytanie *dns.Msg) 
 	q := pytanie.Question[0]
 	switch {
 	case pytanie.Opcode != dns.OpcodeQuery:
-		return blad(pytanie, dns.RcodeNotImplemented)
+		return Blad(pytanie, dns.RcodeNotImplemented)
 	case q.Qclass != dns.ClassINET:
-		return blad(pytanie, dns.RcodeRefused)
+		return Blad(pytanie, dns.RcodeRefused)
 	case zawszeUkryte.Blokuje(q.Name):
 		m := pusta(pytanie)
 		m.Rcode = dns.RcodeNameError
@@ -135,13 +135,13 @@ func (d *DoH) odpowiedz(ctx context.Context, blokada *Reguly, pytanie *dns.Msg) 
 		if ctx.Err() == nil {
 			slog.Warn("zewnętrzny DNS nie odpowiada")
 		}
-		return blad(pytanie, dns.RcodeServerFailure)
+		return Blad(pytanie, dns.RcodeServerFailure)
 	}
 	limit := uint32(ttlPozostale)
 	if d.Obserwowane().Blokuje(q.Name) {
 		limit = ttlObserwowane
 	}
-	skrocTTL(odp, limit)
+	SkrocTTL(odp, limit)
 	return odp
 }
 
@@ -161,7 +161,7 @@ func zablokowana(pytanie *dns.Msg) *dns.Msg {
 
 // pusta zwraca odpowiedź bez rekordów. SOA mówi, jak długo wolno ją pamiętać.
 func pusta(pytanie *dns.Msg) *dns.Msg {
-	m := blad(pytanie, dns.RcodeSuccess)
+	m := Blad(pytanie, dns.RcodeSuccess)
 	m.Ns = []dns.RR{&dns.SOA{
 		Hdr: dns.RR_Header{Name: pytanie.Question[0].Name, Rrtype: dns.TypeSOA, Class: dns.ClassINET, Ttl: ttlObserwowane},
 		Ns:  "zatrzask.invalid.", Mbox: "zatrzask.invalid.",
@@ -170,7 +170,8 @@ func pusta(pytanie *dns.Msg) *dns.Msg {
 	return m
 }
 
-func blad(pytanie *dns.Msg, kod int) *dns.Msg {
+// Blad zwraca pustą odpowiedź z podanym kodem.
+func Blad(pytanie *dns.Msg, kod int) *dns.Msg {
 	m := new(dns.Msg)
 	m.SetRcode(pytanie, kod)
 	m.RecursionAvailable = true
@@ -180,7 +181,8 @@ func blad(pytanie *dns.Msg, kod int) *dns.Msg {
 	return m
 }
 
-func skrocTTL(m *dns.Msg, limit uint32) {
+// SkrocTTL ogranicza czas, przez który urządzenie pamięta odpowiedź.
+func SkrocTTL(m *dns.Msg, limit uint32) {
 	for _, czesc := range [][]dns.RR{m.Answer, m.Ns, m.Extra} {
 		for _, rr := range czesc {
 			if h := rr.Header(); h.Rrtype != dns.TypeOPT {
