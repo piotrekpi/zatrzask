@@ -28,7 +28,7 @@ import (
 var plikUslug []byte
 
 type konfiguracja struct {
-	nasluch    string // pusty: wszystkie adresy; na VPS 127.0.0.1, bo HTTPS obsługuje Caddy
+	nasluch    string // pusty: wszystkie adresy; lokalnie 127.0.0.1
 	port       string
 	katalog    string
 	host       string // np. zatrzask.up.railway.app; pusty przy pracy lokalnej
