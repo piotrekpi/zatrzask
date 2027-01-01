@@ -8,11 +8,23 @@
   {{if .Karty}}
   <h2>Twoje karty</h2>
   <ul class="grupa">{{range .Karty}}<li class="wiersz">
-    <span class="tekst"><strong>{{.Nazwa}}</strong><small>Dodano {{.Dodano.Format "02.01.2006"}}</small></span>
+    <span class="tekst"><strong>{{.Nazwa}}</strong><small>Dodano {{.Dodano.Format "02.01.2006"}}{{if .Prosta}}. Tymczasowa: jej link da się skopiować.{{end}}</small></span>
     {{if not $.Trwa}}<form method="post" action="/karty/{{.ID}}/usun" data-tytul="Usunąć kartę?" data-opis="Przestanie odblokowywać. Możesz ją później dodać jeszcze raz." data-tak="Usuń"><button class="usun">Usuń</button></form>{{end}}
   </li>{{end}}</ul>{{end}}
 
-  {{if .Klucz}}
+  {{if .Prosta}}
+  <h2>Ustaw kartę NTAG215</h2>
+  <div class="karta">
+    <ol class="kroki w-karcie">
+      <li>Skopiuj link. Nie otwieraj go i nikomu nie wysyłaj.
+        <div class="kopiowanie"><input id="prosty" value="{{.Prosta}}" readonly aria-label="Link na kartę"><button type="button" data-kopiuj="prosty">Kopiuj</button></div></li>
+      <li>W NFC.cool Tools zapisz go na karcie (rodzaj: <b>URL</b>). Nie blokuj karty na stałe.</li>
+      <li>Zamknij aplikację, przyłóż kartę do góry iPhone'a i dotknij powiadomienia. Strona pokaże „Karta dodana”.</li>
+    </ol>
+    <small>Kto ma ten link, odblokuje urządzenia bez karty. Po dodaniu karty link zniknie z panelu.</small>
+  </div>
+  <form method="post" action="/karty/anuluj" class="usuwanie" data-tytul="Przerwać dodawanie?" data-opis="Link zapisany na karcie przestanie działać." data-tak="Przerwij"><button class="usun">Przerwij dodawanie</button></form>
+  {{else if .Klucz}}
   <h2>Ustaw kartę iPhone'em</h2>
   <div class="karta">
     <p>Potrzebujesz karty <b>NTAG 424 DNA</b> i aplikacji NFC.cool Tools.</p>
@@ -30,5 +42,9 @@
   <form method="post" action="/karty/anuluj" class="usuwanie" data-tytul="Przerwać dodawanie?" data-opis="Jeśli ten klucz jest już na karcie, zapisz go najpierw. Bez niego nie zmienisz ustawień karty." data-tak="Przerwij"><button class="usun">Przerwij dodawanie</button></form>
   {{else if not .Link}}<p class="uwaga">Karta zadziała, gdy serwer będzie miał publiczny adres HTTPS.</p>
   {{else if .Trwa}}<p class="uwaga">Trwa blokada, więc nie można teraz dodać ani usunąć karty.</p>
-  {{else}}<form method="post" action="/karty/dodaj"><button class="glowny duzy">Dodaj kartę</button></form>{{end}}
+  {{else}}<form method="post" action="/karty/dodaj">
+    <button class="glowny duzy">Dodaj NTAG 424 DNA</button>
+    <button class="duzy" name="rodzaj" value="prosta">Dodaj NTAG215 (tymczasowo)</button>
+    <p class="podtytul">NTAG215 łatwiej obejść, bo jej link da się skopiować. Gdy dodasz NTAG 424 DNA, NTAG215 przestanie działać.</p>
+  </form>{{end}}
 </main>{{template "stopka"}}{{end}}

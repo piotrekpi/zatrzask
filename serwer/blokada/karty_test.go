@@ -16,7 +16,7 @@ func TestKarta(t *testing.T) {
 	if _, _, err := m.Przylozono(p, c); !errors.Is(err, ErrKartaFabryczna) {
 		t.Errorf("karta fabryczna: %v", err)
 	}
-	if err := m.ZacznijDodawanieKarty(); err != nil {
+	if err := m.ZacznijDodawanieKarty(false); err != nil {
 		t.Fatal(err)
 	}
 	m = otworz(t, katalog) // restart w trakcie dodawania
@@ -46,18 +46,54 @@ func TestKarta(t *testing.T) {
 	}
 
 	// Klucz wygenerowany przed blokadą nie może posłużyć do obejścia jej w trakcie.
-	m.ZacznijDodawanieKarty()
+	m.ZacznijDodawanieKarty(false)
 	drugi, _ := hex.DecodeString(m.KluczNowejKarty())
 	m.Wlacz(Wybor{Telefon, "nauka"})
 	p, c = karta.Przyloz(drugi, "04000000000002", 1)
 	if _, _, err := m.Przylozono(p, c); err == nil {
 		t.Error("dodano kartę w trakcie blokady")
 	}
-	if m.ZacznijDodawanieKarty() == nil || m.UsunKarte(m.Karty()[0].ID) == nil {
+	if m.ZacznijDodawanieKarty(false) == nil || m.UsunKarte(m.Karty()[0].ID) == nil {
 		t.Error("zmieniono karty w trakcie blokady")
 	}
 	m.Wylacz(Telefon)
 	if err := m.UsunKarte(m.Karty()[0].ID); err != nil || len(m.Karty()) != 0 {
 		t.Errorf("usuwanie: %v", err)
+	}
+}
+
+func TestKartaProsta(t *testing.T) {
+	katalog := t.TempDir()
+	m := otworz(t, katalog)
+	if _, err := m.PrzylozonoProsta(""); !errors.Is(err, ErrObcaKarta) {
+		t.Errorf("pusty sekret: %v", err)
+	}
+	m.ZacznijDodawanieKarty(true)
+	s := m.SekretNowejProstej()
+	m.Wlacz(Wybor{Telefon, "nauka"})
+	if _, err := m.PrzylozonoProsta(s); err == nil {
+		t.Error("dodano kartę w trakcie blokady")
+	}
+	m.Wylacz(Telefon)
+	if nowa, err := m.PrzylozonoProsta(s); err != nil || !nowa || m.SekretNowejProstej() != "" {
+		t.Fatalf("dodanie: %v %v", nowa, err)
+	}
+	m = otworz(t, katalog)
+	if nowa, err := m.PrzylozonoProsta(s); err != nil || nowa {
+		t.Errorf("po restarcie: %v %v", nowa, err)
+	}
+	for _, zly := range []string{"", s + "x", m.Karty()[0].Prosta} {
+		if _, err := m.PrzylozonoProsta(zly); !errors.Is(err, ErrObcaKarta) {
+			t.Errorf("przyjęto %q", zly)
+		}
+	}
+	// Karta z podpisem wyłącza prostą.
+	m.ZacznijDodawanieKarty(false)
+	klucz, _ := hex.DecodeString(m.KluczNowejKarty())
+	if _, _, err := m.Przylozono(karta.Przyloz(klucz, "04AABBCCDDEEFF", 1)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.PrzylozonoProsta(s); !errors.Is(err, ErrObcaKarta) || len(m.Karty()) != 1 {
+		t.Errorf("prosta karta nadal działa: %v", err)
 	}
 }

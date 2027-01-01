@@ -20,6 +20,7 @@ type widokKart struct {
 	Link    string
 	Klucz   string // karta w trakcie dodawania
 	Trwa    bool
+	Prosta  string // link karty NTAG215 w trakcie dodawania
 	Problem string
 }
 
@@ -29,6 +30,9 @@ func (p *Panel) pokazKarty(w http.ResponseWriter, status int, problem string) {
 	v := widokKart{Karty: p.Magazyn.Karty(), Klucz: p.Magazyn.KluczNowejKarty(), Problem: problem, Trwa: len(p.zablokowane()) > 0}
 	if p.Adres != "" {
 		v.Link = p.Adres + "/karta"
+		if s := p.Magazyn.SekretNowejProstej(); s != "" {
+			v.Prosta = v.Link + "?k=" + s
+		}
 	}
 	p.pokaz(w, status, "karty", v)
 }
@@ -60,6 +64,10 @@ type widokOdblokowania struct {
 // przylozono otwiera się z karty. Loguje sama karta: jej podpisu nie da się podrobić ani użyć drugi raz.
 func (p *Panel) przylozono(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
+	if k := q.Get("k"); k != "" {
+		p.przylozonoProsta(w, r, k)
+		return
+	}
 	picc, podpis := q.Get("picc_data"), q.Get("cmac")
 	if strings.Trim(picc+podpis, "0") == "" {
 		p.pokaz(w, http.StatusBadRequest, "odblokuj", widokOdblokowania{
@@ -89,6 +97,43 @@ func (p *Panel) przylozono(w http.ResponseWriter, r *http.Request) {
 		status, v.Blad = http.StatusInternalServerError, "Nie udało się zapisać odczytu. Przyłóż kartę jeszcze raz."
 	}
 	p.pokaz(w, status, "odblokuj", v)
+}
+
+// przylozonoProsta od razu przekierowuje na adres z jednorazowym kodem,
+// żeby stały link karty nie zostawał na ekranie ani w pasku adresu.
+func (p *Panel) przylozonoProsta(w http.ResponseWriter, r *http.Request, sekret string) {
+	nowa, err := p.Magazyn.PrzylozonoProsta(sekret)
+	var formularz blokada.BladFormularza
+	v := widokOdblokowania{}
+	switch {
+	case err == nil:
+		cel := "/odblokuj?kod=" + p.nowyWybor()
+		if nowa {
+			cel += "&nowa=1"
+		}
+		http.Redirect(w, r, cel, http.StatusSeeOther)
+		return
+	case errors.Is(err, blokada.ErrObcaKarta):
+		v.Blad, v.Rada = "Nie znam tej karty", "Dodaj ją w panelu i zapisz na niej nowy link."
+	case errors.As(err, &formularz):
+		v.Blad = formularz.Tresc
+	default:
+		v.Blad, v.Rada = "Nie udało się zapisać karty", "Przyłóż ją jeszcze raz."
+	}
+	p.pokaz(w, http.StatusForbidden, "odblokuj", v)
+}
+
+// wybor pokazuje, co można odblokować po przyłożeniu prostej karty.
+func (p *Panel) wybor(w http.ResponseWriter, r *http.Request) {
+	kod := r.URL.Query().Get("kod")
+	p.mu.Lock()
+	wazny := time.Now().Before(p.wybory[sha256.Sum256([]byte(kod))])
+	p.mu.Unlock()
+	if !wazny {
+		p.pokaz(w, http.StatusForbidden, "odblokuj", widokOdblokowania{Blad: "Ten adres wygasł", Rada: "Przyłóż kartę jeszcze raz."})
+		return
+	}
+	p.pokaz(w, http.StatusOK, "odblokuj", widokOdblokowania{Kod: kod, Urzadzenia: p.zablokowane(), Nowa: r.URL.Query().Get("nowa") == "1"})
 }
 
 func (p *Panel) nowyWybor() string {

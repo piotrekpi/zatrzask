@@ -5,7 +5,7 @@
 
 ## Co jest potrzebne
 
-- Karta lub naklejka **NTAG 424 DNA**. Zwykłe NTAG213/215/216 się nie nadają: ich link da się skopiować.
+- Karta lub naklejka **NTAG 424 DNA**. Na razie może być NTAG215 (opis na dole).
 - iPhone XS lub nowszy.
 - Aplikacja [NFC.cool Tools](https://apps.apple.com/app/id1249686798).
 
@@ -41,3 +41,13 @@ Strona nie może sama włączyć czytnika NFC, bo Safari na iPhonie tego nie obs
 - Każde przyłożenie daje nowy podpisany link. Serwer przyjmuje go raz i odrzuca starsze.
 - W trakcie blokady nie można dodać ani usunąć karty.
 - Panel pokazuje klucz tylko do chwili dodania karty. Serwer trzyma go na swoim dysku.
+
+## NTAG215 na czas oczekiwania
+
+1. W panelu wybierz **Dodaj NTAG215 (tymczasowo)** i skopiuj link.
+2. W NFC.cool zapisz go na karcie (rodzaj: URL). Nie blokuj karty na stałe.
+3. Przyłóż kartę do iPhone'a i dotknij powiadomienia.
+
+Ta karta wysyła zawsze ten sam link. Kto go zna, odblokuje urządzenia bez karty. Link można odczytać
+z karty dowolną aplikacją NFC i zobaczyć w logach HTTP Railway. Po dodaniu NTAG 424 DNA serwer
+usuwa karty NTAG215, a ich linki przestają działać.

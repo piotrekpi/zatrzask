@@ -109,11 +109,14 @@ func (p *Panel) Handler() (http.Handler, error) {
 	mux.HandleFunc("POST /urzadzenia/{id}", p.chronione(p.zmienUrzadzenie))
 	mux.HandleFunc("POST /urzadzenia/{id}/usun", p.chronione(p.usunUrzadzenie))
 	mux.HandleFunc("GET /karty", p.chronione(p.karty))
-	mux.HandleFunc("POST /karty/dodaj", p.chronione(p.zmienKarty(func(*http.Request) error { return p.Magazyn.ZacznijDodawanieKarty() })))
+	mux.HandleFunc("POST /karty/dodaj", p.chronione(p.zmienKarty(func(r *http.Request) error {
+		return p.Magazyn.ZacznijDodawanieKarty(r.PostFormValue("rodzaj") == "prosta")
+	})))
 	mux.HandleFunc("POST /karty/anuluj", p.chronione(p.zmienKarty(func(*http.Request) error { return p.Magazyn.AnulujDodawanieKarty() })))
 	mux.HandleFunc("POST /karty/{id}/usun", p.chronione(p.zmienKarty(func(r *http.Request) error { return p.Magazyn.UsunKarte(r.PathValue("id")) })))
 	// Bez logowania: wystarcza podpis karty.
 	mux.HandleFunc("GET /karta", p.przylozono)
+	mux.HandleFunc("GET /odblokuj", p.wybor)
 	mux.HandleFunc("POST /odblokuj", p.odblokuj)
 	// Bez logowania, bo otwiera je instalowane urządzenie. Chroni je jednorazowy kod.
 	mux.HandleFunc("GET /instaluj/{kod}", p.instalacja)
