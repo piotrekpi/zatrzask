@@ -21,7 +21,8 @@ serwer/               Go: jeden program z resolverem i panelem
   panel/                logowanie i strony WWW po polsku
   instalator/           profil dla iPhone'a i Maca, adres dopisywany do pliku .exe
   agent/                program dla Windows
-  uslugi.json           domeny TikToka, Instagrama, Facebooka, YouTube i X
+  filtry/               pobieranie list: reklamy, 18+, oszustwa, hazard
+  uslugi.json           domeny serwisów do wyboru w profilu
   Dockerfile
 mac/                  Swift: aplikacja w pasku menu, budowana skryptem
 Wdroz-na-serwer.command    instaluje i aktualizuje serwer na VPS

@@ -44,6 +44,7 @@ type Urzadzenie struct {
 	Token   string   `json:"token"`
 	Profil  string   `json:"profil"`             // ostatnio wybrany; w trakcie blokady liczy się Blokada.Profil
 	AdresIP string   `json:"adres_ip,omitempty"` // tylko tryb lokalny
+	Filtry  []string `json:"filtry,omitempty"`   // działają zawsze, także bez blokady
 	Blokada *Blokada `json:"blokada"`
 }
 
@@ -56,9 +57,10 @@ type Profil struct {
 }
 
 type stan struct {
-	Wersja     int          `json:"wersja"`
-	Urzadzenia []Urzadzenie `json:"urzadzenia"`
-	Profile    []Profil     `json:"profile"`
+	Wersja         int          `json:"wersja"`
+	Urzadzenia     []Urzadzenie `json:"urzadzenia"`
+	Profile        []Profil     `json:"profile"`
+	WyjatkiFiltrow []string     `json:"wyjatki_filtrow,omitempty"`
 }
 
 // Magazyn jest jedynym miejscem, które zna stan blokady. Każda zmiana najpierw trafia
@@ -67,13 +69,16 @@ type Magazyn struct {
 	sciezka    string
 	uslugi     *Uslugi
 	wlasnyHost string
+	// Filtr sprawdza domenę na listach; ustawiany przed startem serwera. nil: filtry nie działają.
+	Filtr func(filtr, domena string) bool
 
-	mu          sync.RWMutex
-	stan        stan
-	reguly      map[string]*resolver.Reguly // ID urządzenia -> reguły trwającej blokady
-	obserwowane *resolver.Reguly
-	kontakt     map[string]time.Time
-	limity      map[string]*rate.Limiter
+	mu             sync.RWMutex
+	stan           stan
+	reguly         map[string]*resolver.Reguly // ID urządzenia -> reguły trwającej blokady
+	obserwowane    *resolver.Reguly
+	wyjatkiFiltrow *resolver.Reguly
+	kontakt        map[string]time.Time
+	limity         map[string]*rate.Limiter
 }
 
 // Otworz wczytuje stan albo tworzy nowy przy pierwszym uruchomieniu. Uszkodzony plik
@@ -109,7 +114,7 @@ func Otworz(katalog string, uslugi *Uslugi, wlasnyHost string) (*Magazyn, error)
 }
 
 func nowyStan(uslugi *Uslugi) stan {
-	wszystkie := uslugi.ID()
+	wszystkie := uslugi.Domyslne()
 	return stan{
 		Wersja: 1,
 		Urzadzenia: []Urzadzenie{
@@ -159,7 +164,7 @@ func (m *Magazyn) Znajdz(token string) (resolver.Urzadzenie, bool) {
 	for _, u := range m.stan.Urzadzenia {
 		if subtle.ConstantTimeCompare([]byte(u.Token), []byte(token)) == 1 {
 			m.kontakt[u.ID] = time.Now()
-			return resolver.Urzadzenie{Blokada: m.reguly[u.ID], Pozwol: m.limity[u.ID].Allow}, true
+			return m.dlaResolvera(u), true
 		}
 	}
 	return resolver.Urzadzenie{}, false
@@ -169,11 +174,12 @@ func (m *Magazyn) Znajdz(token string) (resolver.Urzadzenie, bool) {
 func (m *Magazyn) ZnajdzID(id string) (resolver.Urzadzenie, bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if m.limity[id] == nil {
+	u := m.stan.urzadzenie(id)
+	if u == nil {
 		return resolver.Urzadzenie{}, false
 	}
 	m.kontakt[id] = time.Now()
-	return resolver.Urzadzenie{Blokada: m.reguly[id], Pozwol: m.limity[id].Allow}, true
+	return m.dlaResolvera(*u), true
 }
 
 func (m *Magazyn) Obserwowane() *resolver.Reguly {
@@ -289,6 +295,8 @@ func (m *Magazyn) przelicz() {
 		}
 	}
 	m.limity = limity
+	// Własny adres nigdy nie może zniknąć przez cudzą listę.
+	m.wyjatkiFiltrow = resolver.NoweReguly(append(slices.Clone(m.stan.WyjatkiFiltrow), m.wlasnyHost), nil)
 	m.obserwowane = resolver.NoweReguly(append(wszystkie, m.uslugi.Obejscia()...), nil)
 }
 

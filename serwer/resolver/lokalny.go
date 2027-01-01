@@ -23,7 +23,7 @@ func (l *Lokalny) ServeDNS(w dns.ResponseWriter, q *dns.Msg) {
 	if id == "" || !jest || !u.Pozwol() || q.Response || len(q.Question) != 1 {
 		return // bez odpowiedzi, żeby obcy nie mieli z tego serwera pożytku
 	}
-	odp := l.DoH.odpowiedz(context.Background(), u.Blokada, q)
+	odp := l.DoH.odpowiedz(context.Background(), u, q)
 	if _, udp := w.RemoteAddr().(*net.UDPAddr); udp {
 		rozmiar := dns.MinMsgSize
 		if opt := q.IsEdns0(); opt != nil {

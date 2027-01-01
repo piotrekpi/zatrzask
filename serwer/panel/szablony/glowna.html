@@ -9,7 +9,7 @@
     </svg>
     <div>
       {{if .Zablokowane}}<h1>Blokada trwa</h1><p>{{.Zablokowane}}</p>
-      {{else}}<h1>Blokada wyłączona</h1><p>Wszystkie strony działają.</p>{{end}}
+      {{else}}<h1>Blokada wyłączona</h1><p>Włącz ją, gdy chcesz się skupić.</p>{{end}}
     </div>
   </section>
 
@@ -26,6 +26,7 @@
             <strong>{{.Nazwa}}</strong>
             {{if .Zablokowane}}<small>{{.NazwaProfilu}}, włączono {{.Od}}</small>{{end}}
             {{if .Polaczone}}{{if not .Zablokowane}}<small>{{.Kontakt}}</small>{{end}}{{else}}<small class="ostrzezenie">{{.Kontakt}}</small>{{end}}
+            {{with .NazwyFiltrow}}<small>Filtry: {{.}}</small>{{end}}
           </span>
         {{if .Zablokowane}}<span class="plakietka">Zablokowany</span></div>
         {{else}}<input type="checkbox" class="pole" name="urzadzenie" value="{{.ID}}" checked aria-label="Zablokuj {{.Nazwa}}"></label>

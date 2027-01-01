@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/piotrekpi/zatrzask/serwer/blokada"
+	"github.com/piotrekpi/zatrzask/serwer/filtry"
 	"github.com/piotrekpi/zatrzask/serwer/panel"
 	"github.com/piotrekpi/zatrzask/serwer/resolver"
 )
@@ -101,6 +102,7 @@ type program struct {
 	http    http.Handler
 	magazyn *blokada.Magazyn
 	doh     *resolver.DoH
+	filtry  *filtry.Silnik
 }
 
 func zbuduj(k konfiguracja) (*program, error) {
@@ -118,8 +120,13 @@ func zbuduj(k konfiguracja) (*program, error) {
 	if err != nil {
 		return nil, err
 	}
+	silnik, err := filtry.Nowy(filepath.Join(k.katalog, "listy"), filtry.Wszystkie)
+	if err != nil {
+		return nil, err
+	}
+	m.Filtr = silnik.Blokuje
 	p := &panel.Panel{
-		Magazyn: m, Uslugi: uslugi, Skrot: bytes.TrimSpace(skrot),
+		Magazyn: m, Filtry: silnik, Uslugi: uslugi, Skrot: bytes.TrimSpace(skrot),
 		Lokalny: k.lokalny, Windows: k.windows, Testowy: k.kodTestowy != "",
 	}
 	if k.host != "" {
@@ -155,7 +162,7 @@ func zbuduj(k konfiguracja) (*program, error) {
 		}
 		dodajTestowe(mux, m, k.kodTestowy, adres)
 	}
-	return &program{http: mux, magazyn: m, doh: doh}, nil
+	return &program{http: mux, magazyn: m, doh: doh, filtry: silnik}, nil
 }
 
 const plikHasla = "haslo"
@@ -218,6 +225,7 @@ func uruchom() error {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	go p.filtry.Pracuj(ctx)
 	blad := make(chan error, 1)
 	go func() { blad <- serwer.ListenAndServe() }()
 	slog.Info("serwer działa", "port", k.port)

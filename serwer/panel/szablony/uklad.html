@@ -2,7 +2,7 @@
 <html lang="pl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <title>{{template "tytul" .}} · Zatrzask</title>
   <link rel="icon" href="/statyczne/ikona.svg">
@@ -23,11 +23,12 @@
 </html>{{end}}
 
 {{define "menu"}}<header class="gora">
-  <a class="znak" href="/" aria-label="Zatrzask, strona główna"><img src="/statyczne/ikona.svg" alt="" width="32" height="32"><span>Zatrzask</span></a>
+  <a class="znak" href="/" aria-label="Zatrzask, strona główna"><img src="/statyczne/ikona.svg" alt="" width="34" height="34"><span>Zatrzask</span></a>
   <nav>
-    <a href="/"{{if eq . "blokada"}} aria-current="page"{{end}}>Blokada</a>
-    <a href="/urzadzenia"{{if eq . "urzadzenia"}} aria-current="page"{{end}}>Urządzenia</a>
-    <a href="/profile"{{if eq . "profile"}} aria-current="page"{{end}}>Profile</a>
+    <a href="/"{{if eq . "blokada"}} aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>Blokada</a>
+    <a href="/filtry"{{if eq . "filtry"}} aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7.5 2.8v5.4c0 4.6-3.1 7.9-7.5 9.8-4.4-1.9-7.5-5.2-7.5-9.8V5.8z"/><path d="M8.8 12l2.3 2.3 4.2-4.5"/></svg>Filtry</a>
+    <a href="/urzadzenia"{{if eq . "urzadzenia"}} aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15.5V7a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v1M2.5 19h9"/><rect x="14.5" y="11" width="7" height="10" rx="2"/></svg>Urządzenia</a>
+    <a href="/profile"{{if eq . "profile"}} aria-current="page"{{end}}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg>Profile</a>
   </nav>
 </header>{{end}}
 

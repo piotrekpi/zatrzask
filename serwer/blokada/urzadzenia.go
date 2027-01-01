@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/piotrekpi/zatrzask/serwer/filtry"
 )
 
 const maksUrzadzen = 20
@@ -146,6 +148,7 @@ func (s *stan) uzupelnij() {
 				u.Typ = MacOS
 			}
 		}
+		u.Filtry = slices.DeleteFunc(slices.Clone(u.Filtry), func(id string) bool { return !filtry.Znany(id) })
 		if len(s.Profile) > 0 && !slices.ContainsFunc(s.Profile, func(p Profil) bool { return p.ID == u.Profil }) {
 			u.Profil = s.Profile[0].ID
 		}

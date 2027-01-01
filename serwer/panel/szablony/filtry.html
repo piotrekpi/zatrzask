@@ -1,0 +1,43 @@
+{{define "tytul"}}Filtry{{end}}
+{{define "tresc"}}{{template "menu" "filtry"}}
+<main>
+  <h1>Filtry</h1>
+  <p class="podtytul">Działają cały czas, także gdy blokada jest wyłączona.</p>
+  {{with .Problem}}<p class="problem" role="alert">{{.}}</p>{{end}}
+  {{if .Zapisano}}<p class="sukces" role="status">Zapisano. Zmiana zadziała w ciągu 5 minut.</p>{{end}}
+  {{if .Trwa}}<p class="uwaga">Trwa blokada, więc filtry zablokowanych urządzeń możesz tylko włączać.</p>{{end}}
+  <form method="post" action="/filtry">
+    {{range .Filtry}}{{$filtr := .ID}}<section class="karta filtr">
+      <div class="filtr-opis">
+        <span class="znaczek">{{template "ikona-filtra" .ID}}</span>
+        <div><h2 id="f-{{.ID}}">{{.Nazwa}}</h2><p>{{.Opis}}</p></div>
+      </div>
+      <div class="wybory" role="group" aria-labelledby="f-{{.ID}}">
+        {{range .Urzadzenia}}<label class="wybor">
+          {{if .Zamkniety}}<input type="hidden" name="filtr-{{$filtr}}" value="{{.ID}}">{{end}}
+          <input type="checkbox" name="filtr-{{$filtr}}" value="{{.ID}}"{{if .Wlaczony}} checked{{end}}{{if .Zamkniety}} disabled{{end}}>
+          {{template "ikona" .Typ}}<span>{{.Nazwa}}</span>
+        </label>{{end}}
+      </div>
+      <small{{if .Problem}} class="ostrzezenie"{{end}}>{{.Stan}}</small>
+    </section>{{end}}
+
+    <label for="wyjatki">Nie filtruj tych stron</label>
+    <p class="opis" id="opis-wyjatki">Coś przestało działać? Wpisz tu adres, każdy w osobnej linii. Nie omija to blokady z profilu.</p>
+    <textarea id="wyjatki" name="wyjatki" rows="3" aria-describedby="opis-wyjatki" spellcheck="false" autocapitalize="off" autocorrect="off">{{.Wyjatki}}</textarea>
+    <button class="glowny duzy">Zapisz filtry</button>
+  </form>
+
+  <details>
+    <summary>{{template "strzalka"}}Czego filtry nie zatrzymają</summary>
+    <ul class="lista">
+      <li>Reklam w YouTube, Instagramie, Facebooku, TikToku i X. Przychodzą z tych samych adresów co zwykłe treści.</li>
+      <li>Pojedynczych treści 18+ na X, Reddicie czy Telegramie. Możesz zablokować cały serwis w profilu.</li>
+    </ul>
+  </details>
+</main>{{template "stopka"}}{{end}}
+
+{{define "ikona-filtra"}}<svg viewBox="0 0 24 24" aria-hidden="true">{{if eq . "reklamy"}}<path d="M4 10v4h3l7 4V6l-7 4zM17.5 9.5a3.5 3.5 0 0 1 0 5"/>
+{{- else if eq . "dorosli"}}<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>
+{{- else if eq . "oszustwa"}}<path d="M12 4l9 16H3zM12 10v4.5M12 17.3v.1"/>
+{{- else}}<rect x="4.5" y="4.5" width="15" height="15" rx="4"/><path d="M9 9v.1M15 9v.1M12 12v.1M9 15v.1M15 15v.1"/>{{end}}</svg>{{end}}

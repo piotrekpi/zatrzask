@@ -4,7 +4,8 @@
   <div class="naglowek"><h1>Profile</h1><a class="przycisk" href="/profile/nowy">Dodaj profil</a></div>
   <ul class="grupa">
     {{range .}}<li><a class="wiersz" href="/profile/{{.ID}}">
-      <span class="tekst"><strong>{{.Nazwa}}</strong><small>{{.Opis}}</small></span>
+      <span class="tekst"><strong>{{.Nazwa}}</strong><small>{{.Opis}}</small>
+        {{if .Ikony}}<span class="ikony">{{range .Ikony}}<img src="/statyczne/uslugi/{{.ID}}.svg" alt="{{.Nazwa}}" width="28" height="28">{{end}}{{if .Wiecej}}<span>+{{.Wiecej}}</span>{{end}}</span>{{end}}</span>
       {{if .Uzywany}}<span class="plakietka">W użyciu</span>{{end}}
       {{template "strzalka"}}
     </a></li>{{end}}

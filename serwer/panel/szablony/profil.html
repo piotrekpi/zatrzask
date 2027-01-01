@@ -10,17 +10,26 @@
     <label for="nazwa">Nazwa</label>
     <input id="nazwa" name="nazwa" value="{{.Profil.Nazwa}}" maxlength="40" required autocomplete="off">
 
-    <h2 id="uslugi">Zablokuj usługi</h2>
-    <div class="grupa" role="group" aria-labelledby="uslugi">
-      {{$wybrane := .Profil.Uslugi}}{{$zamkniete := .Zamkniete}}
-      {{range .Uslugi}}{{$zamknieta := zawiera $zamkniete .ID}}<label class="wiersz">
-        <span class="tekst"><strong>{{.Nazwa}}</strong>{{with .Uwaga}}<small>{{.}}</small>{{end}}</span>
-        {{if $zamknieta}}<input type="hidden" name="usluga" value="{{.ID}}">{{end}}
-        <input type="checkbox" class="przelacznik" name="usluga" value="{{.ID}}"{{if or $zamknieta (zawiera $wybrane .ID)}} checked{{end}}{{if $zamknieta}} disabled{{end}}>
-      </label>{{end}}
+    <div class="szukanie" hidden>
+      <label for="szukaj" class="ukryte">Szukaj serwisu</label>
+      <input id="szukaj" type="search" placeholder="Szukaj serwisu" autocomplete="off">
     </div>
+    {{$wybrane := .Profil.Uslugi}}{{$zamkniete := .Zamkniete}}
+    {{range $i, $k := .Kategorie}}<section class="kategoria">
+      <div class="naglowek-kategorii"><h2 id="kat-{{$i}}">{{.Nazwa}}</h2><button type="button" class="maly" data-zaznacz hidden>Zaznacz wszystkie</button></div>
+      <div class="kafelki" role="group" aria-labelledby="kat-{{$i}}">
+        {{range .Uslugi}}{{$zamknieta := zawiera $zamkniete .ID}}<label class="kafelek">
+          {{if $zamknieta}}<input type="hidden" name="usluga" value="{{.ID}}">{{end}}
+          <input type="checkbox" name="usluga" value="{{.ID}}"{{if .Uwaga}} aria-describedby="uwaga-{{.ID}}"{{end}}{{if or $zamknieta (zawiera $wybrane .ID)}} checked{{end}}{{if $zamknieta}} disabled{{end}}>
+          <img src="/statyczne/uslugi/{{.ID}}.svg" alt="" width="40" height="40" loading="lazy">
+          <span>{{.Nazwa}}</span>
+        </label>{{end}}
+      </div>
+      {{range .Uslugi}}{{if .Uwaga}}<p class="przypis" id="uwaga-{{.ID}}" data-usluga="{{.ID}}"><b>{{.Nazwa}}:</b> {{.Uwaga}}</p>{{end}}{{end}}
+    </section>{{end}}
+    <p class="pusto" hidden>Nie ma takiego serwisu na liście. Wpisz jego adres niżej.</p>
 
-    <label for="domeny">Zablokuj inne strony</label>
+    <label for="domeny">Inne strony</label>
     <p class="opis" id="opis-domeny">Wpisz każdą w osobnej linii, np. reddit.com.</p>
     <textarea id="domeny" name="domeny" rows="4" aria-describedby="opis-domeny" spellcheck="false" autocapitalize="off" autocorrect="off">{{.Domeny}}</textarea>
 

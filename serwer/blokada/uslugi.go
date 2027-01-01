@@ -8,10 +8,12 @@ import (
 )
 
 type Usluga struct {
-	ID     string   `json:"id"`
-	Nazwa  string   `json:"nazwa"`
-	Uwaga  string   `json:"uwaga"`
-	Domeny []string `json:"domeny"`
+	ID        string   `json:"id"`
+	Nazwa     string   `json:"nazwa"`
+	Kategoria string   `json:"kategoria"`
+	Domyslna  bool     `json:"domyslna"` // w profilach tworzonych przy pierwszym uruchomieniu
+	Uwaga     string   `json:"uwaga"`
+	Domeny    []string `json:"domeny"`
 }
 
 // Uslugi to zawartość pliku uslugi.json.
@@ -32,7 +34,7 @@ func WczytajUslugi(dane []byte) (*Uslugi, error) {
 	}
 	id := map[string]bool{}
 	for _, u := range plik.Uslugi {
-		if u.ID == "" || u.Nazwa == "" || len(u.Domeny) == 0 || id[u.ID] {
+		if u.ID == "" || u.Nazwa == "" || u.Kategoria == "" || len(u.Domeny) == 0 || id[u.ID] {
 			return nil, fmt.Errorf("uslugi.json: niepełna lub powtórzona usługa %q", u.ID)
 		}
 		id[u.ID] = true
@@ -59,6 +61,16 @@ func (u *Uslugi) ID() []string {
 	var id []string
 	for _, x := range u.lista {
 		id = append(id, x.ID)
+	}
+	return id
+}
+
+func (u *Uslugi) Domyslne() []string {
+	var id []string
+	for _, x := range u.lista {
+		if x.Domyslna {
+			id = append(id, x.ID)
+		}
 	}
 	return id
 }

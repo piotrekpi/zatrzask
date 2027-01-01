@@ -30,7 +30,11 @@ var zawszeUkryte = NoweReguly([]string{"mask.icloud.com", "mask-h2.icloud.com", 
 // Urzadzenie to wszystko, co resolver musi wiedzieć o autorze zapytania.
 type Urzadzenie struct {
 	Blokada *Reguly // nil, gdy blokada jest wyłączona
-	Pozwol  func() bool
+	// Filtr mówi, czy włączone filtry blokują cel. Pytana to nazwa, o którą pyta urządzenie;
+	// cel jest inny, gdy strona ukrywa reklamodawcę za własną nazwą (CNAME). nil: brak filtrów.
+	Filtr      func(pytana, cel string) bool
+	Bezpieczne bool // wymusza bezpieczne wyszukiwanie
+	Pozwol     func() bool
 }
 
 type DoH struct {
@@ -66,7 +70,7 @@ func (d *DoH) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	odp := d.odpowiedz(r.Context(), u.Blokada, pytanie)
+	odp := d.odpowiedz(r.Context(), u, pytanie)
 	tresc, err := odp.Pack()
 	if err != nil {
 		slog.Error("nie można zapisać odpowiedzi DNS")
@@ -113,7 +117,7 @@ func odczytaj(w http.ResponseWriter, r *http.Request) ([]byte, int) {
 	}
 }
 
-func (d *DoH) odpowiedz(ctx context.Context, blokada *Reguly, pytanie *dns.Msg) *dns.Msg {
+func (d *DoH) odpowiedz(ctx context.Context, u Urzadzenie, pytanie *dns.Msg) *dns.Msg {
 	q := pytanie.Question[0]
 	switch {
 	case pytanie.Opcode != dns.OpcodeQuery:
@@ -124,18 +128,31 @@ func (d *DoH) odpowiedz(ctx context.Context, blokada *Reguly, pytanie *dns.Msg) 
 		m := pusta(pytanie)
 		m.Rcode = dns.RcodeNameError
 		return m
-	case blokada.Blokuje(q.Name):
+	case u.Blokada.Blokuje(q.Name), u.Filtr != nil && u.Filtr(q.Name, q.Name):
 		return zablokowana(pytanie)
 	}
 
 	ctx, anuluj := context.WithTimeout(ctx, 7*time.Second)
 	defer anuluj()
-	odp, err := d.Zewnetrzny.Zapytaj(ctx, pytanie)
+	var odp *dns.Msg
+	var err error
+	if cel := bezpiecznyAdres(q.Name); u.Bezpieczne && cel != "" {
+		odp, err = d.bezpieczna(ctx, pytanie, cel)
+	} else {
+		odp, err = d.Zewnetrzny.Zapytaj(ctx, pytanie)
+	}
 	if err != nil {
 		if ctx.Err() == nil {
 			slog.Warn("zewnętrzny DNS nie odpowiada")
 		}
 		return Blad(pytanie, dns.RcodeServerFailure)
+	}
+	if u.Filtr != nil {
+		for _, rr := range odp.Answer {
+			if c, jest := rr.(*dns.CNAME); jest && u.Filtr(q.Name, c.Target) {
+				return zablokowana(pytanie)
+			}
+		}
 	}
 	limit := uint32(ttlPozostale)
 	if d.Obserwowane().Blokuje(q.Name) {

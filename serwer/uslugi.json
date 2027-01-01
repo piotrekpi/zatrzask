@@ -3,49 +3,460 @@
     {
       "id": "tiktok",
       "nazwa": "TikTok",
+      "kategoria": "Społeczności",
+      "domyslna": true,
       "uwaga": "Część tych domen należy do ByteDance, więc CapCut też może przestać działać.",
       "domeny": [
         "tiktok.com", "tiktokv.com", "tiktokv.eu", "tiktokv.us", "tiktokw.eu", "tiktokw.us",
-        "tiktokcdn.com", "tiktokcdn-eu.com", "tiktokcdn-us.com", "tiktokeu-cdn.com", "tiktokrow-cdn.com",
-        "tiktok-row.net", "tiktokd.net", "tiktokd.org", "tiktokstaticb.com", "tiktokvapp.com",
-        "tiktokshop.com", "tiktokglobalshopv.com", "tiktok-minis.com", "tiktokminis.us", "tik-tokapi.com",
-        "ttwstatic.com", "ttlivecdn.com", "ttcdn-us.com", "ttoverseaus.net", "muscdn.com", "musical.ly",
-        "ibyteimg.com", "ibytedtos.com", "byteoversea.com",
-        "tiktokcdn.com.akamaized.net", "p16-tiktokcdn-com.akamaized.net", "tiktokcdn.com.edgesuite.net",
-        "tiktokcdn-us.com.edgesuite.net", "tiktokv.com.edgekey.net", "tiktokv.com.edgesuite.net"
+        "tiktokcdn.com", "tiktokcdn-eu.com", "tiktokcdn-us.com", "tiktokeu-cdn.com", "tiktokrow-cdn.com", "tiktok-row.net",
+        "tiktokd.net", "tiktokd.org", "tiktokstaticb.com", "tiktokvapp.com", "tiktokshop.com", "tiktokglobalshopv.com",
+        "tiktok-minis.com", "tiktokminis.us", "tik-tokapi.com", "ttwstatic.com", "ttlivecdn.com", "ttcdn-us.com",
+        "ttoverseaus.net", "muscdn.com", "musical.ly", "ibyteimg.com", "ibytedtos.com", "byteoversea.com",
+        "tiktokcdn.com.akamaized.net", "p16-tiktokcdn-com.akamaized.net", "tiktokcdn.com.edgesuite.net", "tiktokcdn-us.com.edgesuite.net", "tiktokv.com.edgekey.net", "tiktokv.com.edgesuite.net"
       ]
     },
     {
       "id": "instagram",
       "nazwa": "Instagram",
+      "kategoria": "Społeczności",
+      "domyslna": true,
       "uwaga": "Nie obejmuje Threads.",
-      "domeny": ["instagram.com", "cdninstagram.com", "ig.me", "igcdn.com", "igsonar.com", "igtv.com"]
+      "domeny": [
+        "instagram.com", "cdninstagram.com", "ig.me", "igcdn.com", "igsonar.com", "igtv.com"
+      ]
     },
     {
       "id": "facebook",
       "nazwa": "Facebook",
+      "kategoria": "Społeczności",
+      "domyslna": true,
       "uwaga": "Blokuje też Messengera i logowanie przez Facebooka na innych stronach.",
       "domeny": [
-        "facebook.com", "facebook.net", "fb.com", "fb.me", "fb.gg", "fb.watch", "fbcdn.net", "fbcdn.com",
-        "fbsbx.com", "fbsbx.net", "messenger.com", "m.me"
-      ]
-    },
-    {
-      "id": "youtube",
-      "nazwa": "YouTube",
-      "uwaga": "Blokuje też YouTube Music i filmy osadzone na innych stronach.",
-      "domeny": [
-        "youtube.com", "youtube.pl", "youtu.be", "youtube-nocookie.com", "youtubekids.com", "youtube.googleapis.com",
-        "youtubei.googleapis.com", "youtube-ui.l.google.com", "googlevideo.com", "ytimg.com",
-        "yt3.ggpht.com", "yt4.ggpht.com", "yt3.googleusercontent.com"
+        "facebook.com", "facebook.net", "fb.com", "fb.me", "fb.gg", "fb.watch",
+        "fbcdn.net", "fbcdn.com", "fbsbx.com", "fbsbx.net", "messenger.com", "m.me"
       ]
     },
     {
       "id": "x",
       "nazwa": "X (Twitter)",
+      "kategoria": "Społeczności",
+      "domyslna": true,
       "domeny": [
-        "x.com", "twitter.com", "t.co", "twimg.com", "twttr.com", "twttr.net", "twtrdns.net",
-        "tweetdeck.com", "periscope.tv", "pscp.tv", "twitter.map.fastly.net"
+        "x.com", "twitter.com", "t.co", "twimg.com", "twttr.com", "twttr.net",
+        "twtrdns.net", "tweetdeck.com", "periscope.tv", "pscp.tv", "twitter.map.fastly.net"
+      ]
+    },
+    {
+      "id": "snapchat",
+      "nazwa": "Snapchat",
+      "kategoria": "Społeczności",
+      "domeny": [
+        "snapchat.com", "snap.com", "sc-cdn.net", "sc-gw.com", "sc-static.net", "snapkit.co",
+        "snap-dev.net"
+      ]
+    },
+    {
+      "id": "reddit",
+      "nazwa": "Reddit",
+      "kategoria": "Społeczności",
+      "domeny": [
+        "reddit.com", "redd.it", "redditmedia.com", "redditstatic.com", "redditspace.com", "redditinc.com",
+        "reddit.app.link", "reddit.map.fastly.net"
+      ]
+    },
+    {
+      "id": "threads",
+      "nazwa": "Threads",
+      "kategoria": "Społeczności",
+      "domeny": [
+        "threads.com", "threads.net"
+      ]
+    },
+    {
+      "id": "pinterest",
+      "nazwa": "Pinterest",
+      "kategoria": "Społeczności",
+      "domeny": [
+        "pinterest.com", "pinterest.pl", "pin.it", "pinimg.com", "pinterest.co.uk", "pinterest.de",
+        "pinterest.map.fastly.net"
+      ]
+    },
+    {
+      "id": "linkedin",
+      "nazwa": "LinkedIn",
+      "kategoria": "Społeczności",
+      "domeny": [
+        "linkedin.com", "licdn.com", "lnkd.in"
+      ]
+    },
+    {
+      "id": "tumblr",
+      "nazwa": "Tumblr",
+      "kategoria": "Społeczności",
+      "domeny": [
+        "tumblr.com"
+      ]
+    },
+    {
+      "id": "bluesky",
+      "nazwa": "Bluesky",
+      "kategoria": "Społeczności",
+      "domeny": [
+        "bsky.app", "bsky.social", "bsky.network"
+      ]
+    },
+    {
+      "id": "bereal",
+      "nazwa": "BeReal",
+      "kategoria": "Społeczności",
+      "domeny": [
+        "bereal.com", "bereal.team", "bere.al"
+      ]
+    },
+    {
+      "id": "wykop",
+      "nazwa": "Wykop",
+      "kategoria": "Społeczności",
+      "domeny": [
+        "wykop.pl"
+      ]
+    },
+    {
+      "id": "youtube",
+      "nazwa": "YouTube",
+      "kategoria": "Wideo i muzyka",
+      "domyslna": true,
+      "uwaga": "Blokuje też YouTube Music i filmy osadzone na innych stronach.",
+      "domeny": [
+        "youtube.com", "youtube.pl", "youtu.be", "youtube-nocookie.com", "youtubekids.com", "youtube.googleapis.com",
+        "youtubei.googleapis.com", "youtube-ui.l.google.com", "googlevideo.com", "ytimg.com", "yt3.ggpht.com", "yt4.ggpht.com",
+        "yt3.googleusercontent.com"
+      ]
+    },
+    {
+      "id": "twitch",
+      "nazwa": "Twitch",
+      "kategoria": "Wideo i muzyka",
+      "domeny": [
+        "twitch.tv", "ttvnw.net", "jtvnw.net", "twitchcdn.net", "twitchsvc.net", "ext-twitch.tv"
+      ]
+    },
+    {
+      "id": "kick",
+      "nazwa": "Kick",
+      "kategoria": "Wideo i muzyka",
+      "domeny": [
+        "kick.com"
+      ]
+    },
+    {
+      "id": "netflix",
+      "nazwa": "Netflix",
+      "kategoria": "Wideo i muzyka",
+      "domeny": [
+        "netflix.com", "netflix.net", "nflxext.com", "nflximg.com", "nflximg.net", "nflxso.net",
+        "nflxvideo.net", "nflxsearch.net"
+      ]
+    },
+    {
+      "id": "hbomax",
+      "nazwa": "HBO Max",
+      "kategoria": "Wideo i muzyka",
+      "domeny": [
+        "hbomax.com", "max.com", "hbo.com", "hbomaxcdn.com", "discomax.com"
+      ]
+    },
+    {
+      "id": "disney",
+      "nazwa": "Disney+",
+      "kategoria": "Wideo i muzyka",
+      "domeny": [
+        "disneyplus.com", "disney-plus.net", "dssott.com", "dssedge.com", "bamgrid.com"
+      ]
+    },
+    {
+      "id": "prime",
+      "nazwa": "Prime Video",
+      "kategoria": "Wideo i muzyka",
+      "domeny": [
+        "primevideo.com", "amazonvideo.com", "aiv-cdn.net", "pv-cdn.net"
+      ]
+    },
+    {
+      "id": "cda",
+      "nazwa": "CDA",
+      "kategoria": "Wideo i muzyka",
+      "domeny": [
+        "cda.pl"
+      ]
+    },
+    {
+      "id": "spotify",
+      "nazwa": "Spotify",
+      "kategoria": "Wideo i muzyka",
+      "uwaga": "Blokuje też podcasty.",
+      "domeny": [
+        "spotify.com", "scdn.co", "spotifycdn.com", "spotifycdn.net", "spotify.link", "spoti.fi",
+        "pscdn.co", "byspotify.com", "audio-ak-spotify-com.akamaized.net", "heads-ak-spotify-com.akamaized.net"
+      ]
+    },
+    {
+      "id": "discord",
+      "nazwa": "Discord",
+      "kategoria": "Komunikatory i AI",
+      "domeny": [
+        "discord.com", "discord.gg", "discordapp.com", "discordapp.net", "discord.media", "discordcdn.com",
+        "discord.dev", "discordsays.com", "discord-activities.com"
+      ]
+    },
+    {
+      "id": "whatsapp",
+      "nazwa": "WhatsApp",
+      "kategoria": "Komunikatory i AI",
+      "domeny": [
+        "whatsapp.com", "whatsapp.net", "wa.me"
+      ]
+    },
+    {
+      "id": "telegram",
+      "nazwa": "Telegram",
+      "kategoria": "Komunikatory i AI",
+      "uwaga": "Aplikacja łączy się też bezpośrednio po adresach IP, więc może dalej działać. Strona web jest zablokowana.",
+      "domeny": [
+        "telegram.org", "telegram.me", "t.me", "telegra.ph", "telesco.pe", "cdn-telegram.org"
+      ]
+    },
+    {
+      "id": "chatgpt",
+      "nazwa": "ChatGPT",
+      "kategoria": "Komunikatory i AI",
+      "domeny": [
+        "chatgpt.com", "openai.com", "chat.com", "oaistatic.com", "oaiusercontent.com", "sora.com"
+      ]
+    },
+    {
+      "id": "steam",
+      "nazwa": "Steam",
+      "kategoria": "Gry",
+      "uwaga": "Pobrane gry bez internetu dalej działają.",
+      "domeny": [
+        "steampowered.com", "steamcommunity.com", "steamcontent.com", "steamstatic.com", "steamusercontent.com", "steamserver.net",
+        "steamgames.com", "steam-chat.com", "s.team", "steam.tv"
+      ]
+    },
+    {
+      "id": "epic",
+      "nazwa": "Epic Games i Fortnite",
+      "kategoria": "Gry",
+      "domeny": [
+        "epicgames.com", "epicgames.dev", "fortnite.com", "epicgamescdn.com", "ol.epicgames.com"
+      ]
+    },
+    {
+      "id": "roblox",
+      "nazwa": "Roblox",
+      "kategoria": "Gry",
+      "domeny": [
+        "roblox.com", "rbxcdn.com", "rbxinfra.net", "rbx.com", "robloxlabs.com", "ro.blox.com"
+      ]
+    },
+    {
+      "id": "riot",
+      "nazwa": "League of Legends i Valorant",
+      "kategoria": "Gry",
+      "domeny": [
+        "riotgames.com", "leagueoflegends.com", "playvalorant.com", "riotcdn.net", "pvp.net", "lolesports.com",
+        "rgpub.io"
+      ]
+    },
+    {
+      "id": "minecraft",
+      "nazwa": "Minecraft",
+      "kategoria": "Gry",
+      "uwaga": "Serwery innych graczy mają własne adresy.",
+      "domeny": [
+        "minecraft.net", "mojang.com", "minecraftservices.com", "minecraft-services.net"
+      ]
+    },
+    {
+      "id": "battlenet",
+      "nazwa": "Battle.net",
+      "kategoria": "Gry",
+      "domeny": [
+        "battle.net", "blizzard.com", "blzstatic.com", "worldofwarcraft.com", "playoverwatch.com"
+      ]
+    },
+    {
+      "id": "chess",
+      "nazwa": "Chess.com i Lichess",
+      "kategoria": "Gry",
+      "domeny": [
+        "chess.com", "chesscomfiles.com", "lichess.org", "lichess1.org"
+      ]
+    },
+    {
+      "id": "allegro",
+      "nazwa": "Allegro",
+      "kategoria": "Zakupy",
+      "uwaga": "Może zablokować też Allegro Pay i śledzenie paczek.",
+      "domeny": [
+        "allegro.pl", "allegrolokalnie.pl", "allegrostatic.com", "allegroimg.com"
+      ]
+    },
+    {
+      "id": "olx",
+      "nazwa": "OLX",
+      "kategoria": "Zakupy",
+      "domeny": [
+        "olx.pl", "olxcdn.com"
+      ]
+    },
+    {
+      "id": "vinted",
+      "nazwa": "Vinted",
+      "kategoria": "Zakupy",
+      "domeny": [
+        "vinted.pl", "vinted.com", "vinted.net"
+      ]
+    },
+    {
+      "id": "temu",
+      "nazwa": "Temu",
+      "kategoria": "Zakupy",
+      "domeny": [
+        "temu.com", "kwcdn.com"
+      ]
+    },
+    {
+      "id": "shein",
+      "nazwa": "Shein",
+      "kategoria": "Zakupy",
+      "domeny": [
+        "shein.com", "shein.co.uk", "ltwebstatic.com", "sheinsz.ltwebstatic.com"
+      ]
+    },
+    {
+      "id": "aliexpress",
+      "nazwa": "AliExpress",
+      "kategoria": "Zakupy",
+      "domeny": [
+        "aliexpress.com", "aliexpress.us", "aliexpress-media.com", "ae01.alicdn.com", "ae-pic-a1.aliexpress-media.com"
+      ]
+    },
+    {
+      "id": "amazon",
+      "nazwa": "Amazon",
+      "kategoria": "Zakupy",
+      "uwaga": "Blokuje też Kindle i Alexę.",
+      "domeny": [
+        "amazon.com", "amazon.pl", "amazon.de", "amazon.co.uk", "amazon.fr", "amazon.it",
+        "amazon.es", "amazon.nl", "media-amazon.com", "ssl-images-amazon.com"
+      ]
+    },
+    {
+      "id": "zalando",
+      "nazwa": "Zalando",
+      "kategoria": "Zakupy",
+      "domeny": [
+        "zalando.pl", "zalando.com", "zalando.de", "ztat.net", "zalando-lounge.pl"
+      ]
+    },
+    {
+      "id": "onet",
+      "nazwa": "Onet",
+      "kategoria": "Portale i humor",
+      "domeny": [
+        "onet.pl", "ocdn.eu"
+      ]
+    },
+    {
+      "id": "wp",
+      "nazwa": "Wirtualna Polska i o2",
+      "kategoria": "Portale i humor",
+      "uwaga": "Blokuje też pocztę WP i o2.",
+      "domeny": [
+        "wp.pl", "o2.pl", "wpimg.pl"
+      ]
+    },
+    {
+      "id": "interia",
+      "nazwa": "Interia",
+      "kategoria": "Portale i humor",
+      "uwaga": "Blokuje też pocztę Interii.",
+      "domeny": [
+        "interia.pl", "iplsc.com"
+      ]
+    },
+    {
+      "id": "gazeta",
+      "nazwa": "Gazeta.pl",
+      "kategoria": "Portale i humor",
+      "domeny": [
+        "gazeta.pl"
+      ]
+    },
+    {
+      "id": "pudelek",
+      "nazwa": "Pudelek",
+      "kategoria": "Portale i humor",
+      "domeny": [
+        "pudelek.pl"
+      ]
+    },
+    {
+      "id": "kwejk",
+      "nazwa": "Kwejk",
+      "kategoria": "Portale i humor",
+      "domeny": [
+        "kwejk.pl"
+      ]
+    },
+    {
+      "id": "demotywatory",
+      "nazwa": "Demotywatory",
+      "kategoria": "Portale i humor",
+      "domeny": [
+        "demotywatory.pl"
+      ]
+    },
+    {
+      "id": "jbzd",
+      "nazwa": "Jbzd",
+      "kategoria": "Portale i humor",
+      "domeny": [
+        "jbzd.com.pl"
+      ]
+    },
+    {
+      "id": "9gag",
+      "nazwa": "9GAG",
+      "kategoria": "Portale i humor",
+      "domeny": [
+        "9gag.com", "9cache.com"
+      ]
+    },
+    {
+      "id": "tinder",
+      "nazwa": "Tinder",
+      "kategoria": "Randki",
+      "domeny": [
+        "tinder.com", "gotinder.com"
+      ]
+    },
+    {
+      "id": "badoo",
+      "nazwa": "Badoo",
+      "kategoria": "Randki",
+      "domeny": [
+        "badoo.com", "badoocdn.com", "badoo.app"
+      ]
+    },
+    {
+      "id": "bumble",
+      "nazwa": "Bumble",
+      "kategoria": "Randki",
+      "domeny": [
+        "bumble.com", "bumbcdn.com"
       ]
     }
   ],

@@ -23,6 +23,7 @@ import (
 	"golang.org/x/time/rate"
 
 	"github.com/piotrekpi/zatrzask/serwer/blokada"
+	"github.com/piotrekpi/zatrzask/serwer/filtry"
 )
 
 //go:embed szablony/*.html
@@ -40,6 +41,7 @@ const (
 type Panel struct {
 	Magazyn *blokada.Magazyn
 	Uslugi  *blokada.Uslugi
+	Filtry  *filtry.Silnik
 	Skrot   []byte // skrót bcrypt hasła
 	Adres   string // publiczny adres https://...; pusty przy pracy lokalnej
 	Lokalny string // tryb lokalny: "", "mac" albo "mac+siec"
@@ -72,7 +74,7 @@ func (p *Panel) Handler() (http.Handler, error) {
 	p.sesje, p.proby, p.kody = map[[32]byte]time.Time{}, map[string]*rate.Limiter{}, map[string]kodInstalacji{}
 	p.wszyscy = rate.NewLimiter(rate.Every(3*time.Second), 30)
 	p.szablony = map[string]*template.Template{}
-	for _, n := range []string{"logowanie", "glowna", "profile", "profil", "urzadzenia", "noweurzadzenie", "urzadzenie", "instalacja", "blad"} {
+	for _, n := range []string{"logowanie", "glowna", "profile", "profil", "urzadzenia", "noweurzadzenie", "urzadzenie", "instalacja", "filtry", "blad"} {
 		t, err := template.New("").Funcs(template.FuncMap{"zawiera": slices.Contains[[]string]}).
 			ParseFS(plikiSzablonow, "szablony/uklad.html", "szablony/"+n+".html")
 		if err != nil {
@@ -96,6 +98,8 @@ func (p *Panel) Handler() (http.Handler, error) {
 	mux.HandleFunc("GET /profile/{id}", p.chronione(p.profil))
 	mux.HandleFunc("POST /profile/zapisz", p.chronione(p.zapiszProfil))
 	mux.HandleFunc("POST /profile/{id}/usun", p.chronione(p.usunProfil))
+	mux.HandleFunc("GET /filtry", p.chronione(p.filtry))
+	mux.HandleFunc("POST /filtry", p.chronione(p.zapiszFiltry))
 	mux.HandleFunc("GET /urzadzenia", p.chronione(p.urzadzenia))
 	mux.HandleFunc("GET /urzadzenia/nowe", p.chronione(p.noweUrzadzenie))
 	mux.HandleFunc("POST /urzadzenia/nowe", p.chronione(p.dodajUrzadzenie))
@@ -229,6 +233,7 @@ func (p *Panel) adresKlienta(r *http.Request) string {
 type widokUrzadzenia struct {
 	blokada.Status
 	NazwaTypu, NazwaProfilu, Od, Kontakt string
+	NazwyFiltrow                         string
 	Zablokowane, Polaczone               bool
 }
 
@@ -262,7 +267,7 @@ func (p *Panel) pokazGlowna(w http.ResponseWriter, status int, problem string) {
 }
 
 func (p *Panel) widok(s blokada.Status) widokUrzadzenia {
-	u := widokUrzadzenia{Status: s, Kontakt: "Brak połączenia"}
+	u := widokUrzadzenia{Status: s, Kontakt: "Brak połączenia", NazwyFiltrow: nazwyFiltrow(s)}
 	for _, t := range blokada.Typy {
 		if t.ID == s.Typ {
 			u.NazwaTypu = t.Nazwa
@@ -330,15 +335,36 @@ func (p *Panel) wylaczTestowo(w http.ResponseWriter, r *http.Request) {
 
 type widokProfilu struct {
 	Profil          blokada.Profil
-	Uslugi          []blokada.Usluga
+	Kategorie       []kategoria
 	Domeny, Wyjatki string
 	Uzywany         bool
 	Zamkniete       []string // usługi, których nie można teraz wyłączyć
 	Problem         string
 }
 
+type kategoria struct {
+	Nazwa  string
+	Uslugi []blokada.Usluga
+}
+
+func (p *Panel) kategorie() []kategoria {
+	var k []kategoria
+	for _, u := range p.Uslugi.Lista() {
+		i := slices.IndexFunc(k, func(x kategoria) bool { return x.Nazwa == u.Kategoria })
+		if i < 0 {
+			k, i = append(k, kategoria{Nazwa: u.Kategoria}), len(k)
+		}
+		k[i].Uslugi = append(k[i].Uslugi, u)
+	}
+	return k
+}
+
+const ikonWWierszu = 7
+
 type wierszProfilu struct {
 	blokada.Profil
+	Ikony   []blokada.Usluga
+	Wiecej  int // ile usług nie zmieściło się w ikonach
 	Uzywany bool
 	Opis    string
 }
@@ -347,10 +373,14 @@ func (p *Panel) wierszeProfili() []wierszProfilu {
 	var v []wierszProfilu
 	for _, x := range p.Magazyn.Profile() {
 		var czesci []string
+		var wybrane []blokada.Usluga
 		for _, u := range p.Uslugi.Lista() {
 			if slices.Contains(x.Uslugi, u.ID) {
-				czesci = append(czesci, u.Nazwa)
+				wybrane = append(wybrane, u)
 			}
+		}
+		if len(wybrane) > 0 {
+			czesci = append(czesci, fmt.Sprintf("serwisy: %d", len(wybrane)))
 		}
 		if len(x.Domeny) > 0 {
 			czesci = append(czesci, fmt.Sprintf("własne domeny: %d", len(x.Domeny)))
@@ -362,7 +392,9 @@ func (p *Panel) wierszeProfili() []wierszProfilu {
 		if opis == "" {
 			opis = "Nic nie blokuje"
 		}
-		v = append(v, wierszProfilu{x, p.Magazyn.Uzywany(x.ID), opis})
+		ikony := wybrane[:min(len(wybrane), ikonWWierszu)]
+		opis = strings.ToUpper(opis[:1]) + opis[1:]
+		v = append(v, wierszProfilu{x, ikony, len(wybrane) - len(ikony), p.Magazyn.Uzywany(x.ID), opis})
 	}
 	return v
 }
@@ -372,7 +404,7 @@ func (p *Panel) profile(w http.ResponseWriter, r *http.Request) {
 }
 
 func (p *Panel) nowyProfil(w http.ResponseWriter, r *http.Request) {
-	p.pokaz(w, http.StatusOK, "profil", widokProfilu{Uslugi: p.Uslugi.Lista()})
+	p.pokaz(w, http.StatusOK, "profil", widokProfilu{Kategorie: p.kategorie()})
 }
 
 func (p *Panel) znajdzProfil(id string) (blokada.Profil, bool) {
@@ -394,7 +426,7 @@ func (p *Panel) profil(w http.ResponseWriter, r *http.Request) {
 }
 
 func (p *Panel) pokazProfil(w http.ResponseWriter, status int, x blokada.Profil, domeny, wyjatki, problem string) {
-	v := widokProfilu{Profil: x, Uslugi: p.Uslugi.Lista(), Domeny: domeny, Wyjatki: wyjatki, Problem: problem}
+	v := widokProfilu{Profil: x, Kategorie: p.kategorie(), Domeny: domeny, Wyjatki: wyjatki, Problem: problem}
 	if v.Uzywany = p.Magazyn.Uzywany(x.ID); v.Uzywany {
 		zapisany, _ := p.znajdzProfil(x.ID)
 		v.Zamkniete = zapisany.Uslugi
