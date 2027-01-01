@@ -46,7 +46,6 @@ type Panel struct {
 	Adres   string // publiczny adres https://...; pusty przy pracy lokalnej
 	Lokalny string // tryb lokalny: "", "mac" albo "mac+siec"
 	Windows string // plik instalatora dla Windows
-	Testowy bool   // pokazuje wyłącznik testowy (do usunięcia po etapie 4)
 
 	szablony map[string]*template.Template
 	mu       sync.Mutex
@@ -76,7 +75,7 @@ func (p *Panel) Handler() (http.Handler, error) {
 	p.wybory = map[[32]byte]time.Time{}
 	p.wszyscy = rate.NewLimiter(rate.Every(3*time.Second), 30)
 	p.szablony = map[string]*template.Template{}
-	for _, n := range []string{"logowanie", "glowna", "profile", "profil", "urzadzenia", "noweurzadzenie", "urzadzenie", "instalacja", "filtry", "karty", "odblokuj", "blad"} {
+	for _, n := range []string{"logowanie", "glowna", "profile", "profil", "urzadzenia", "noweurzadzenie", "urzadzenie", "instalacja", "filtry", "karty", "odblokuj", "wyjscie", "blad"} {
 		t, err := template.New("").Funcs(template.FuncMap{"zawiera": slices.Contains[[]string]}).
 			ParseFS(plikiSzablonow, "szablony/uklad.html", "szablony/"+n+".html")
 		if err != nil {
@@ -108,6 +107,10 @@ func (p *Panel) Handler() (http.Handler, error) {
 	mux.HandleFunc("GET /urzadzenia/{id}", p.chronione(p.urzadzenie))
 	mux.HandleFunc("POST /urzadzenia/{id}", p.chronione(p.zmienUrzadzenie))
 	mux.HandleFunc("POST /urzadzenia/{id}/usun", p.chronione(p.usunUrzadzenie))
+	mux.HandleFunc("GET /wyjscie", p.chronione(p.wyjscie))
+	mux.HandleFunc("POST /wyjscie/start", p.chronione(p.zmienWyjscie(p.Magazyn.ZacznijWyjscie, "/wyjscie")))
+	mux.HandleFunc("POST /wyjscie/uzyj", p.chronione(p.zmienWyjscie(p.Magazyn.UzyjWyjscia, "/")))
+	mux.HandleFunc("POST /wyjscie/anuluj", p.chronione(p.zmienWyjscie(p.Magazyn.AnulujWyjscie, "/wyjscie")))
 	mux.HandleFunc("GET /karty", p.chronione(p.karty))
 	mux.HandleFunc("POST /karty/dodaj", p.chronione(p.zmienKarty(func(r *http.Request) error {
 		return p.Magazyn.ZacznijDodawanieKarty(r.PostFormValue("rodzaj") == "prosta")
@@ -121,9 +124,6 @@ func (p *Panel) Handler() (http.Handler, error) {
 	// Bez logowania, bo otwiera je instalowane urządzenie. Chroni je jednorazowy kod.
 	mux.HandleFunc("GET /instaluj/{kod}", p.instalacja)
 	mux.HandleFunc("GET /instaluj/{kod}/{plik}", p.plikInstalacji)
-	if p.Testowy {
-		mux.HandleFunc("POST /testowe-wylaczenie", p.chronione(p.wylaczTestowo))
-	}
 	// CrossOriginProtection odrzuca formularze wysłane z obcych stron (CSRF).
 	return p.naglowki(http.NewCrossOriginProtection().Handler(mux)), nil
 }
@@ -254,7 +254,8 @@ type widokGlowny struct {
 	Profile     []wierszProfilu
 	Zablokowane string // np. "iPhone, iPad i Mac"; puste, gdy nic nie jest zablokowane
 	Wolne       bool   // jest jeszcze co zablokować
-	Testowy     bool
+	MaKarte     bool
+	Wyjscie     bool // trwa wyjście awaryjne
 	Problem     string
 }
 
@@ -263,7 +264,7 @@ func (p *Panel) glowna(w http.ResponseWriter, r *http.Request) {
 }
 
 func (p *Panel) pokazGlowna(w http.ResponseWriter, status int, problem string) {
-	v := widokGlowny{Profile: p.wierszeProfili(), Testowy: p.Testowy, Problem: problem}
+	v := widokGlowny{Profile: p.wierszeProfili(), MaKarte: len(p.Magazyn.Karty()) > 0, Wyjscie: p.Magazyn.Wyjscie().Trwa, Problem: problem}
 	var zablokowane []string
 	for _, s := range p.Magazyn.Statusy() {
 		u := p.widok(s)
@@ -331,15 +332,6 @@ func (p *Panel) wlacz(w http.ResponseWriter, r *http.Request) {
 		wybory = append(wybory, blokada.Wybor{Urzadzenie: id, Profil: r.PostForm.Get("profil-" + id)})
 	}
 	err := p.Magazyn.Wlacz(wybory...)
-	p.poZmianie(w, r, err, "/", func(tresc string) { p.pokazGlowna(w, http.StatusBadRequest, tresc) })
-}
-
-func (p *Panel) wylaczTestowo(w http.ResponseWriter, r *http.Request) {
-	var wszystkie []string
-	for _, s := range p.Magazyn.Statusy() {
-		wszystkie = append(wszystkie, s.ID)
-	}
-	err := p.Magazyn.Wylacz(wszystkie...)
 	p.poZmianie(w, r, err, "/", func(tresc string) { p.pokazGlowna(w, http.StatusBadRequest, tresc) })
 }
 

@@ -35,11 +35,11 @@ docs/                 instrukcje: hosting, profile, karta, testy, awaria
 - [x] **1. Resolver** - DoH, tajne adresy, reguły, testy, wdrożenie na Railway
 - [x] **2. Panel** - logowanie, usługi, własne domeny, wyjątki, profile, blokada
 - [ ] **3. Urządzenia** - dowolna liczba, osobne profile, [instalatory](URZADZENIA.md) dla iOS, macOS, Windows i Androida
-- [ ] **4. NFC** - gotowe: [karta](KARTA.md), licznik, strona odblokowania; zostały: test z prawdziwą kartą, wyjście awaryjne, usunięcie wyłącznika testowego
+- [x] **4. NFC** - [karta](KARTA.md), licznik, strona odblokowania, wyjście awaryjne. NTAG215 sprawdzona w praktyce, NTAG 424 DNA jeszcze nie
 - [ ] **5. Mac** - aplikacja w pasku menu
 
-Po każdym etapie powstaje instrukcja testu. Do etapu 4 blokadę można wyłączyć
-zmienną `TRYB_TESTOWY` na serwerze. Potem ten wyłącznik znika z kodu.
+Po każdym etapie powstaje instrukcja testu. Blokadę wyłącza karta
+albo wyjście awaryjne. Wyłącznik testowy jest usunięty z kodu.
 
 ## Decyzje projektowe
 
@@ -50,6 +50,7 @@ zmienną `TRYB_TESTOWY` na serwerze. Potem ten wyłącznik znika z kodu.
   na wybór, co odblokować.
 - **Aplikacja na Maca** ma własny token: może czytać stan i włączać blokadę, nic więcej.
 - **Wyjście awaryjne** jest w panelu: łącznie 3 użycia w miesiącu, po 10 minutach.
+  Gotowe wyjście przepada po kolejnych 10 minutach.
   Czas liczy serwer, więc zmiana zegara w telefonie nic nie daje.
 - **Prywatność.** Zapytań nie zapisujemy. Zostaje tylko godzina ostatniego kontaktu
   urządzenia, żeby wykryć wyłączony DNS.

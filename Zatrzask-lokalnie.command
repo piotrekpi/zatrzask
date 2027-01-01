@@ -46,8 +46,8 @@ aktywna_siec() {
 case "${1:-}" in
   "") ;;
   napraw) if [ -f $KOPIA ]; then przywroc_dns; else echo "DNS nie był zmieniony przez Zatrzask."; fi; exit ;;
-  test) [ -f dane/kod-testowy ] || blad "najpierw uruchom Zatrzask"
-        KOD="$(cat dane/kod-testowy)" exec ../narzedzia/sprawdz.sh "http://localhost:$PORT" ;;
+  test) [ -f dane/stan.json ] || blad "najpierw uruchom Zatrzask"
+        DOH="http://localhost:$PORT/dns/$(sed -n 's/^ *"token": "\(.*\)",*$/\1/p' dane/stan.json | head -1)" exec ../narzedzia/sprawdz.sh ;;
   *) blad "nieznane polecenie: $1" ;;
 esac
 
@@ -67,7 +67,6 @@ if [ ! -f dane/haslo ]; then
   done
   unset H1 H2
 fi
-[ -f dane/kod-testowy ] || openssl rand -hex 16 > dane/kod-testowy
 
 echo
 echo "Co ma używać Zatrzasku?"
@@ -87,7 +86,7 @@ fi
 
 trap koniec EXIT
 trap 'exit 0' INT TERM HUP
-KATALOG_DANYCH=dane NASLUCH=127.0.0.1 TRYB_LOKALNY="$TRYB" TRYB_TESTOWY="$(cat dane/kod-testowy)" dane/zatrzask &
+KATALOG_DANYCH=dane NASLUCH=127.0.0.1 TRYB_LOKALNY="$TRYB" dane/zatrzask &
 SERWER=$!
 for _ in 1 2 3 4 5 6 7 8 9 10; do
   sleep 0.5

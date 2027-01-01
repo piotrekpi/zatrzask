@@ -34,7 +34,6 @@ type konfiguracja struct {
 	katalog    string
 	host       string // np. zatrzask.up.railway.app; pusty przy pracy lokalnej
 	zewnetrzne []string
-	kodTestowy string
 	skrotHasla string // pusty: skrót jest w pliku w katalogu danych
 	railway    bool
 	// Tryb lokalny: zwykły DNS dla tego komputera ("mac") albo także dla innych urządzeń w sieci ("mac+siec").
@@ -58,7 +57,6 @@ func wczytajKonfiguracje(env func(string) string) (konfiguracja, error) {
 		katalog:    pierwsza(env("KATALOG_DANYCH"), env("RAILWAY_VOLUME_MOUNT_PATH"), "dane"),
 		host:       strings.ToLower(pierwsza(env("PUBLICZNY_HOST"), env("RAILWAY_PUBLIC_DOMAIN"))),
 		zewnetrzne: strings.Fields(pierwsza(env("ZEWNETRZNY_DNS"), "https://cloudflare-dns.com/dns-query https://dns.google/dns-query")),
-		kodTestowy: env("TRYB_TESTOWY"),
 		skrotHasla: env("HASLO_PANELU_SKROT"),
 		railway:    env("RAILWAY_ENVIRONMENT_ID") != "",
 		lokalny:    env("TRYB_LOKALNY"),
@@ -78,9 +76,6 @@ func wczytajKonfiguracje(env func(string) string) (konfiguracja, error) {
 	}
 	if k.railway && env("RAILWAY_VOLUME_MOUNT_PATH") == "" {
 		return k, errors.New("brak dysku (volume): każde wdrożenie kasowałoby stan blokady")
-	}
-	if k.kodTestowy != "" && len(k.kodTestowy) < 20 {
-		return k, errors.New("TRYB_TESTOWY musi mieć co najmniej 20 znaków")
 	}
 	for _, z := range k.zewnetrzne {
 		if !strings.HasPrefix(z, "https://") {
@@ -127,7 +122,7 @@ func zbuduj(k konfiguracja) (*program, error) {
 	m.Filtr = silnik.Blokuje
 	p := &panel.Panel{
 		Magazyn: m, Filtry: silnik, Uslugi: uslugi, Skrot: bytes.TrimSpace(skrot),
-		Lokalny: k.lokalny, Windows: k.windows, Testowy: k.kodTestowy != "",
+		Lokalny: k.lokalny, Windows: k.windows,
 	}
 	if k.host != "" {
 		p.Adres = "https://" + k.host
@@ -154,14 +149,6 @@ func zbuduj(k konfiguracja) (*program, error) {
 	})
 	mux.HandleFunc("GET /zdrowie", func(w http.ResponseWriter, _ *http.Request) { io.WriteString(w, "OK\n") })
 	mux.Handle("/", strony)
-	if k.kodTestowy != "" {
-		slog.Warn("TRYB_TESTOWY jest włączony: blokadę można wyłączyć bez karty")
-		adres := "http://localhost:" + k.port
-		if k.host != "" {
-			adres = "https://" + k.host
-		}
-		dodajTestowe(mux, m, k.kodTestowy, adres)
-	}
 	return &program{http: mux, magazyn: m, doh: doh, filtry: silnik}, nil
 }
 

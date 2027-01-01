@@ -31,7 +31,7 @@ i ustawia nagłówek `X-Real-IP`.
 | Ścieżka | Zawartość |
 |---|---|
 | `/opt/zatrzask` | program i instalator dla Windows |
-| `/etc/zatrzask.env` | ustawienia, skrót hasła do panelu, kod testowy |
+| `/etc/zatrzask.env` | ustawienia, skrót hasła do panelu |
 | `/var/lib/zatrzask` | urządzenia, profile i stan blokady |
 
 Logi (bez pytanych domen):

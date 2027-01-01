@@ -7,8 +7,8 @@ Test na własnym Macu opisuje [LOKALNIE.md](LOKALNIE.md).
 ## Wdrożenie na Railway
 
 Wdrożone 1 stycznia 2027 i sprawdzone skryptem `narzedzia/sprawdz.sh`: blokowanie, odmowa dla obcych
-i zachowanie blokady po restarcie. Każda zmiana w `serwer/` na gałęzi `main` wdraża się sama,
-z kilkusekundową przerwą.
+i zachowanie blokady po restarcie. Zmiany z gałęzi `main` nie wdrażają się
+same: w Railway trzeba uruchomić wdrożenie najnowszego commita. Przerwa trwa kilka sekund.
 
 Wymaga planu Hobby. Ustawienia usługi:
 
@@ -20,7 +20,6 @@ Wymaga planu Hobby. Ustawienia usługi:
 | Healthcheck | `/zdrowie` |
 | Usypianie (serverless) | wyłączone |
 | Zmienna `HASLO_PANELU_SKROT` | skrót hasła, patrz niżej |
-| Zmienna `TRYB_TESTOWY` | losowy kod, co najmniej 20 znaków |
 
 Jeśli masz już hasło z uruchomienia lokalnego, skopiuj jego skrót i wklej go w Railway:
 
@@ -36,13 +35,12 @@ go run . skrot-hasla
 ```
 
 Bez dysku serwer celowo się nie uruchomi, bo każde wdrożenie kasowałoby blokadę.
-Po wdrożeniu uruchom ten sam test z adresem `https://…up.railway.app`.
+Po wdrożeniu uruchom `./narzedzia/sprawdz.sh` i wklej tajny adres DoH urządzenia.
 
 ## Zmienne
 
 | Zmienna | Znaczenie |
 |---|---|
-| `TRYB_TESTOWY` | Włącza wyłącznik testowy. Bez niej on nie istnieje. |
 | `HASLO_PANELU_SKROT` | Skrót hasła do panelu. Lokalnie zastępuje ją plik `dane/haslo`. |
 | `TRYB_LOKALNY` | Zwykły DNS w sieci domowej: `mac` albo `mac+siec`. Nie działa na hostingu. |
 | `ZEWNETRZNY_DNS` | Zewnętrzne resolvery DoH po spacji. Domyślnie Cloudflare, a w razie awarii Google. |

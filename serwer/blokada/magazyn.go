@@ -61,6 +61,8 @@ type stan struct {
 	Urzadzenia     []Urzadzenie `json:"urzadzenia"`
 	Profile        []Profil     `json:"profile"`
 	WyjatkiFiltrow []string     `json:"wyjatki_filtrow,omitempty"`
+	Wyjscie        *wyjscie     `json:"wyjscie,omitempty"`
+	UzyteWyjscia   []time.Time  `json:"uzyte_wyjscia,omitempty"`
 	Karty          []Karta      `json:"karty,omitempty"`
 	NowaProsta     string       `json:"nowa_prosta,omitempty"` // sekret z linku karty NTAG215, j.w.
 	NowaKarta      string       `json:"nowa_karta,omitempty"`  // klucz karty czekającej na pierwsze przyłożenie
@@ -74,6 +76,8 @@ type Magazyn struct {
 	wlasnyHost string
 	// Filtr sprawdza domenę na listach; ustawiany przed startem serwera. nil: filtry nie działają.
 	Filtr func(filtr, domena string) bool
+
+	teraz func() time.Time // zegar wyjścia awaryjnego
 
 	mu             sync.RWMutex
 	stan           stan
@@ -91,7 +95,7 @@ func Otworz(katalog string, uslugi *Uslugi, wlasnyHost string) (*Magazyn, error)
 		return nil, err
 	}
 	m := &Magazyn{
-		sciezka: filepath.Join(katalog, "stan.json"), uslugi: uslugi, wlasnyHost: wlasnyHost,
+		sciezka: filepath.Join(katalog, "stan.json"), uslugi: uslugi, wlasnyHost: wlasnyHost, teraz: time.Now,
 		kontakt: map[string]time.Time{}, limity: map[string]*rate.Limiter{},
 	}
 	dane, err := os.ReadFile(m.sciezka)
@@ -244,6 +248,7 @@ func (m *Magazyn) Wylacz(urzadzenia ...string) error {
 				return ErrNieznaneUrzadzenie
 			}
 			u.Blokada = nil
+			s.pominWWyjsciu(id)
 		}
 		return nil
 	})

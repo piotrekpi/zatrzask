@@ -11,7 +11,7 @@
 
   {{with .Problem}}<p class="problem" role="alert">{{.}}</p>{{end}}
 
-  <form method="post" action="/blokada" data-tytul="Włączyć blokadę?" data-opis="{{if .Testowy}}Wyłączysz ją kartą NFC albo przyciskiem testowym na dole strony.{{else}}Wyłączysz ją tylko kartą NFC.{{end}}" data-tak="Włącz">
+  <form method="post" action="/blokada" data-tytul="Włączyć blokadę?" data-opis="{{if .MaKarte}}Wyłączysz ją kartą NFC.{{else}}Nie masz jeszcze karty NFC. Zostaje tylko wyjście awaryjne: 10 minut czekania, 3 razy w miesiącu.{{end}}" data-tak="Włącz">
     <h2 id="urzadzenia">Co zablokować</h2>
     <ul class="grupa" aria-labelledby="urzadzenia">
       {{$profile := .Profile}}
@@ -34,10 +34,8 @@
     {{if .Wolne}}<button class="glowny duzy">Włącz blokadę</button>{{end}}
   </form>
 
-  {{if .Zablokowane}}{{if .Testowy}}
-  <form method="post" action="/testowe-wylaczenie" class="testowe">
-    <button>Wyłącz blokadę testowo</button>
-    <p>Tego przycisku nie będzie, gdy potwierdzisz, że karta NFC działa.</p>
-  </form>
-  {{else}}<p class="podpowiedz">Aby odblokować, przyłóż kartę do iPhone'a.</p>{{end}}{{end}}
+  {{if .Zablokowane}}<div class="podpowiedz">
+    {{if .MaKarte}}<p>Aby odblokować, przyłóż kartę do iPhone'a.</p>{{end}}
+    <a class="przycisk" href="/wyjscie">{{if .Wyjscie}}Wyjście awaryjne trwa{{else}}Nie mam karty{{end}}</a>
+  </div>{{end}}
 </main>{{template "stopka"}}{{end}}

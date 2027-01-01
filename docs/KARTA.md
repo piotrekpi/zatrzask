@@ -27,6 +27,12 @@ Przyłóż kartę do odblokowanego iPhone'a, dotknij powiadomienia, wybierz urz�
 
 Strona nie może sama włączyć czytnika NFC, bo Safari na iPhonie tego nie obsługuje. Robi to system.
 
+## Bez karty: wyjście awaryjne
+
+W panelu, gdy trwa blokada, wybierz **Nie mam karty** i zacznij czekanie. Po 10 minutach pojawi się
+przycisk **Odblokuj**, ważny przez kolejne 10 minut. Możesz użyć go 3 razy w miesiącu. Czas i limit
+liczy serwer. Rezygnacja i niewykorzystane czekanie nie zużywają limitu.
+
 ## Gdy coś nie działa
 
 | Strona pokazuje | Co zrobić |

@@ -2,9 +2,10 @@
 
 Własny serwis blokujący strony i aplikacje przez DNS, w stylu Control D.
 Blokadę włącza się przyciskiem, a wyłącza przyłożeniem karty NFC do iPhone'a.
+Bez karty zostaje wyjście awaryjne: po 10 minutach, 3 razy w miesiącu.
 Bez płatnego konta Apple Developer.
 
-> **Stan: resolver i panel działają na Railway. Teraz test instalatorów na urządzeniach.**
+> **Stan: resolver i panel działają na Railway. Odblokowanie kartą NTAG215 sprawdzone, NTAG 424 DNA jeszcze nie.**
 
 - [Plan i struktura projektu](docs/PLAN.md)
 - [Ograniczenia i wymagania](docs/OGRANICZENIA.md)

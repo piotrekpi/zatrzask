@@ -16,7 +16,7 @@ import (
 )
 
 func publiczny(t *testing.T) *klient {
-	k := nowy(t, false)
+	k := nowy(t)
 	exe := filepath.Join(t.TempDir(), "program.exe")
 	os.WriteFile(exe, []byte("MZ program"), 0o600)
 	skrot, _ := bcrypt.GenerateFromPassword([]byte("dobre-haslo"), bcrypt.MinCost)

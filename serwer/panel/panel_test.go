@@ -21,7 +21,7 @@ type klient struct {
 	ciasteczko *http.Cookie
 }
 
-func nowy(t *testing.T, testowy bool) *klient {
+func nowy(t *testing.T) *klient {
 	t.Helper()
 	dane, err := os.ReadFile("../uslugi.json")
 	if err != nil {
@@ -36,7 +36,7 @@ func nowy(t *testing.T, testowy bool) *klient {
 		t.Fatal(err)
 	}
 	skrot, _ := bcrypt.GenerateFromPassword([]byte("dobre-haslo"), bcrypt.MinCost)
-	h, err := (&Panel{Magazyn: m, Uslugi: u, Skrot: skrot, Testowy: testowy}).Handler()
+	h, err := (&Panel{Magazyn: m, Uslugi: u, Skrot: skrot}).Handler()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,8 +80,8 @@ func (k *klient) zablokowane() (n int) {
 var wlacz = url.Values{"urzadzenie": {"telefon", "mac"}, "profil-telefon": {"nauka"}, "profil-mac": {"noc"}}
 
 func TestBezLogowaniaNicNieDziala(t *testing.T) {
-	k := nowy(t, true)
-	for _, p := range [][2]string{{"GET", "/"}, {"GET", "/profile"}, {"GET", "/profile/nauka"}, {"POST", "/blokada"}, {"POST", "/profile/zapisz"}, {"POST", "/profile/nauka/usun"}, {"POST", "/testowe-wylaczenie"}, {"GET", "/urzadzenia"}, {"GET", "/urzadzenia/mac"}, {"POST", "/urzadzenia/nowe"}, {"POST", "/urzadzenia/mac"}, {"POST", "/urzadzenia/mac/usun"}} {
+	k := nowy(t)
+	for _, p := range [][2]string{{"GET", "/"}, {"GET", "/profile"}, {"GET", "/profile/nauka"}, {"POST", "/blokada"}, {"POST", "/profile/zapisz"}, {"POST", "/profile/nauka/usun"}, {"GET", "/wyjscie"}, {"GET", "/urzadzenia"}, {"GET", "/urzadzenia/mac"}, {"POST", "/urzadzenia/nowe"}, {"POST", "/urzadzenia/mac"}, {"POST", "/urzadzenia/mac/usun"}} {
 		if w := k.wyslij(p[0], p[1], wlacz); w.Code != 303 || w.Header().Get("Location") != "/logowanie" {
 			t.Errorf("%v: %d", p, w.Code)
 		}
@@ -92,7 +92,7 @@ func TestBezLogowaniaNicNieDziala(t *testing.T) {
 }
 
 func TestLogowanie(t *testing.T) {
-	k := nowy(t, false)
+	k := nowy(t)
 	for i := range 6 {
 		w, chce := k.wyslij("POST", "/logowanie", url.Values{"haslo": {"zle"}}), 401
 		if i == 5 {
@@ -102,7 +102,7 @@ func TestLogowanie(t *testing.T) {
 			t.Errorf("próba %d: %d", i, w.Code)
 		}
 	}
-	k = nowy(t, false)
+	k = nowy(t)
 	k.zaloguj()
 	stare := k.ciasteczko
 	if w := k.wyslij("GET", "/", nil); w.Code != 200 {
@@ -116,7 +116,7 @@ func TestLogowanie(t *testing.T) {
 }
 
 func TestWlaczanieBezWylacznika(t *testing.T) {
-	k := nowy(t, false)
+	k := nowy(t)
 	k.zaloguj()
 	if w := k.wyslij("POST", "/blokada", wlacz, "Sec-Fetch-Site", "cross-site"); w.Code != 403 || k.zablokowane() != 0 {
 		t.Errorf("formularz z obcej strony: %d", w.Code)
@@ -131,7 +131,7 @@ func TestWlaczanieBezWylacznika(t *testing.T) {
 		t.Errorf("drugie włączenie: %d", w.Code)
 	}
 	if w := k.wyslij("POST", "/testowe-wylaczenie", nil); w.Code < 400 || k.zablokowane() != 2 {
-		t.Errorf("wyłącznik testowy działa bez trybu testowego: %d", w.Code)
+		t.Errorf("wyłącznik testowy nadal istnieje: %d", w.Code)
 	}
 	if tresc := k.wyslij("GET", "/", nil).Body.String(); strings.Contains(tresc, "testowe-wylaczenie") || !strings.Contains(tresc, "Zablokowany") {
 		t.Error("zła strona główna podczas blokady")
@@ -139,7 +139,7 @@ func TestWlaczanieBezWylacznika(t *testing.T) {
 }
 
 func TestProfilWPanelu(t *testing.T) {
-	k := nowy(t, true)
+	k := nowy(t)
 	k.zaloguj()
 	f := url.Values{"nazwa": {"<b>Sesja</b>"}, "usluga": {"x"}, "domeny": {"reddit.com, wykop.pl\nallegro.pl"}}
 	if w := k.wyslij("POST", "/profile/zapisz", f); w.Code != 303 {
@@ -162,9 +162,6 @@ func TestProfilWPanelu(t *testing.T) {
 	}
 	if w := k.wyslij("POST", "/profile/zapisz", url.Values{"id": {"nauka"}, "nazwa": {"Nauka"}}); w.Code != 400 {
 		t.Errorf("złagodzenie aktywnego profilu: %d", w.Code)
-	}
-	if w := k.wyslij("POST", "/testowe-wylaczenie", nil); w.Code != 303 || k.zablokowane() != 0 {
-		t.Errorf("wyłącznik testowy: %d", w.Code)
 	}
 	if w := k.wyslij("GET", "/profile/nie-ma", nil); w.Code != 404 {
 		t.Errorf("nieznany profil: %d", w.Code)

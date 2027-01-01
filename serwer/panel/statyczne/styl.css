@@ -96,9 +96,12 @@ button, .przycisk { display: inline-flex; justify-content: center; align-items: 
 .uwaga { background: var(--uwaga-tlo); }
 .sukces { margin-top: 16px; padding: 14px 18px; border-radius: 14px; background: var(--dobrze-tlo); color: var(--dobrze); }
 main > .problem + .przycisk { margin-top: 20px; }
-.testowe, .podpowiedz { margin-top: 32px; text-align: center; color: var(--cichy); }
-.testowe button { width: 100%; color: var(--tekst); }
-.testowe p { margin-top: 10px; font-size: .9rem; }
+.podpowiedz { margin-top: 32px; text-align: center; color: var(--cichy); }
+.podpowiedz .przycisk { margin-top: 14px; color: var(--tekst); }
+.odliczanie { margin-top: 24px; text-align: center; }
+.odliczanie strong { display: block; font-size: 1.4rem; }
+.odliczanie .zegar { font-size: 3.4rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.odliczanie p { margin-top: 8px; color: var(--cichy); }
 
 .wybor-profilu { display: flex; align-items: center; gap: 12px; margin: -6px 0 0; padding: 0 20px 16px 62px; color: var(--cichy); font-size: .95rem; }
 select { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--ramka); border-radius: 12px; background: var(--karta); color: var(--tekst); font: inherit; font-size: 1rem; }

@@ -88,7 +88,6 @@ if [ ! -f $ENV ]; then
   (umask 077; {
     echo "PORT=$PORT"; echo "KATALOG_DANYCH=/var/lib/zatrzask"; echo "PUBLICZNY_HOST=${ADRESY%% *}"
     echo "HASLO_PANELU_SKROT=$(cat $K/nowe/skrot)"
-    echo "TRYB_TESTOWY=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
   } > $ENV)
 fi
 rm -f $K/nowe/skrot
@@ -158,7 +157,8 @@ echo "https://$HOST działa."
 
 if [ "${INFO##* }" = nowy ]; then
   krok "Test blokowania"
-  KOD="$(polacz "sed -n 's/^TRYB_TESTOWY=//p' /etc/zatrzask.env")" ../narzedzia/sprawdz.sh "https://$HOST" || blad "test nie przeszedł"
+  TOKEN="$(polacz "cat /var/lib/zatrzask/stan.json" | sed -n 's/^ *"token": "\(.*\)",*$/\1/p' | head -1)"
+  DOH="https://$HOST/dns/$TOKEN" ../narzedzia/sprawdz.sh || blad "test nie przeszedł"
 fi
 
 echo

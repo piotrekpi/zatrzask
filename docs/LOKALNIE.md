@@ -56,6 +56,6 @@ Ręcznie: Ustawienia systemowe → Sieć → Wi-Fi → Szczegóły → DNS → u
 - Karty NFC i instalatorów: potrzebują publicznego adresu HTTPS.
 - Działania poza domem i po uśpieniu Maca.
 
-Do czasu karty blokadę wyłącza przycisk „Wyłącz blokadę testowo”.
+Blokadę wyłącza lokalnie tylko wyjście awaryjne (10 minut czekania, 3 razy w miesiącu).
 Po zatrzymaniu serwera możesz zacząć od nowa, usuwając katalog `serwer/dane` (hasło, profile, stan blokady).
 Opcja 2 obsługuje wszystkie urządzenia w tej samej sieci, więc używaj go w domu.

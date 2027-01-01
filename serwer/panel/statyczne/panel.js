@@ -72,3 +72,18 @@ if (szukaj) {
   }
   odswiez();
 }
+
+// Odliczanie wyjścia awaryjnego. Czas i tak sprawdza serwer.
+const zegar = document.querySelector("[data-odlicz]");
+if (zegar) {
+  const koniec = Date.now() + zegar.dataset.odlicz * 1000;
+  const tyka = () => {
+    const s = Math.max(0, Math.ceil((koniec - Date.now()) / 1000));
+    zegar.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    if (s > 0) return;
+    clearInterval(odstep);
+    location.replace("/wyjscie");
+  };
+  const odstep = setInterval(tyka, 500);
+  tyka();
+}

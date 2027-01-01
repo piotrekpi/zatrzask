@@ -10,7 +10,7 @@ import (
 )
 
 func TestStronaFiltrow(t *testing.T) {
-	k := nowy(t, false)
+	k := nowy(t)
 	if w := k.wyslij("POST", "/filtry", url.Values{"filtr-reklamy": {"telefon"}}); w.Header().Get("Location") != "/logowanie" {
 		t.Fatal("zmiana filtrów bez logowania")
 	}
@@ -34,7 +34,7 @@ func TestStronaFiltrow(t *testing.T) {
 }
 
 func TestKazdaUslugaMaIkone(t *testing.T) {
-	k := nowy(t, false)
+	k := nowy(t)
 	for _, u := range k.u.Lista() {
 		if _, err := os.Stat("statyczne/uslugi/" + u.ID + ".svg"); err != nil {
 			t.Error(err)

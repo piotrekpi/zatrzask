@@ -14,7 +14,7 @@ import (
 )
 
 func TestOdblokowanieKarta(t *testing.T) {
-	k := nowy(t, false)
+	k := nowy(t)
 	if w := k.wyslij("POST", "/karty/dodaj", nil); w.Header().Get("Location") != "/logowanie" {
 		t.Fatal("dodanie karty bez logowania")
 	}
@@ -61,7 +61,7 @@ func TestOdblokowanieKarta(t *testing.T) {
 }
 
 func TestOdblokowanieProstaKarta(t *testing.T) {
-	k := nowy(t, false)
+	k := nowy(t)
 	skrot, _ := bcrypt.GenerateFromPassword([]byte("dobre-haslo"), bcrypt.MinCost)
 	h, err := (&Panel{Magazyn: k.m, Uslugi: k.u, Skrot: skrot, Adres: "https://z.example.app"}).Handler()
 	if err != nil {
