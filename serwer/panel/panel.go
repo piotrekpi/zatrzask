@@ -54,6 +54,7 @@ type Panel struct {
 	proby    map[string]*rate.Limiter
 	wszyscy  *rate.Limiter // próby logowania ze wszystkich adresów razem
 	kody     map[string]kodInstalacji
+	wybory   map[[32]byte]time.Time // skrót kodu po przyłożeniu karty -> koniec ważności
 }
 
 // SkrotHasla sprawdza hasło i zwraca jego skrót do zapisania.
@@ -72,9 +73,10 @@ func (p *Panel) Handler() (http.Handler, error) {
 		return nil, errors.New("skrót hasła do panelu jest niepoprawny")
 	}
 	p.sesje, p.proby, p.kody = map[[32]byte]time.Time{}, map[string]*rate.Limiter{}, map[string]kodInstalacji{}
+	p.wybory = map[[32]byte]time.Time{}
 	p.wszyscy = rate.NewLimiter(rate.Every(3*time.Second), 30)
 	p.szablony = map[string]*template.Template{}
-	for _, n := range []string{"logowanie", "glowna", "profile", "profil", "urzadzenia", "noweurzadzenie", "urzadzenie", "instalacja", "filtry", "blad"} {
+	for _, n := range []string{"logowanie", "glowna", "profile", "profil", "urzadzenia", "noweurzadzenie", "urzadzenie", "instalacja", "filtry", "karty", "odblokuj", "blad"} {
 		t, err := template.New("").Funcs(template.FuncMap{"zawiera": slices.Contains[[]string]}).
 			ParseFS(plikiSzablonow, "szablony/uklad.html", "szablony/"+n+".html")
 		if err != nil {
@@ -106,6 +108,13 @@ func (p *Panel) Handler() (http.Handler, error) {
 	mux.HandleFunc("GET /urzadzenia/{id}", p.chronione(p.urzadzenie))
 	mux.HandleFunc("POST /urzadzenia/{id}", p.chronione(p.zmienUrzadzenie))
 	mux.HandleFunc("POST /urzadzenia/{id}/usun", p.chronione(p.usunUrzadzenie))
+	mux.HandleFunc("GET /karty", p.chronione(p.karty))
+	mux.HandleFunc("POST /karty/dodaj", p.chronione(p.zmienKarty(func(*http.Request) error { return p.Magazyn.ZacznijDodawanieKarty() })))
+	mux.HandleFunc("POST /karty/anuluj", p.chronione(p.zmienKarty(func(*http.Request) error { return p.Magazyn.AnulujDodawanieKarty() })))
+	mux.HandleFunc("POST /karty/{id}/usun", p.chronione(p.zmienKarty(func(r *http.Request) error { return p.Magazyn.UsunKarte(r.PathValue("id")) })))
+	// Bez logowania: wystarcza podpis karty.
+	mux.HandleFunc("GET /karta", p.przylozono)
+	mux.HandleFunc("POST /odblokuj", p.odblokuj)
 	// Bez logowania, bo otwiera je instalowane urządzenie. Chroni je jednorazowy kod.
 	mux.HandleFunc("GET /instaluj/{kod}", p.instalacja)
 	mux.HandleFunc("GET /instaluj/{kod}/{plik}", p.plikInstalacji)

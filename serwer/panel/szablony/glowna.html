@@ -2,11 +2,7 @@
 {{define "tresc"}}{{template "menu" "blokada"}}
 <main>
   <section class="stan{{if .Zablokowane}} trwa{{end}}">
-    <svg viewBox="0 0 96 64" width="96" height="64" aria-hidden="true">
-      <rect class="skobel" x="74" y="6" width="14" height="52" rx="5"/>
-      <path class="rygiel" d="M18 20h32a12 12 0 0 1 0 24H18z"/>
-      <rect class="zamek" x="8" y="6" width="30" height="52" rx="7"/>
-    </svg>
+    <span class="godlo{{if .Zablokowane}} zamknieta{{end}}">{{template "klodka"}}</span>
     <div>
       {{if .Zablokowane}}<h1>Blokada trwa</h1><p>{{.Zablokowane}}</p>
       {{else}}<h1>Blokada wyłączona</h1><p>Włącz ją, gdy chcesz się skupić.</p>{{end}}
@@ -15,7 +11,7 @@
 
   {{with .Problem}}<p class="problem" role="alert">{{.}}</p>{{end}}
 
-  <form method="post" action="/blokada" data-tytul="Włączyć blokadę?" data-opis="{{if .Testowy}}W trybie testowym wyłączysz ją przyciskiem na dole strony.{{else}}Wyłączysz ją tylko kartą NFC.{{end}}" data-tak="Włącz">
+  <form method="post" action="/blokada" data-tytul="Włączyć blokadę?" data-opis="{{if .Testowy}}Wyłączysz ją kartą NFC albo przyciskiem testowym na dole strony.{{else}}Wyłączysz ją tylko kartą NFC.{{end}}" data-tak="Włącz">
     <h2 id="urzadzenia">Co zablokować</h2>
     <ul class="grupa" aria-labelledby="urzadzenia">
       {{$profile := .Profile}}
@@ -41,7 +37,7 @@
   {{if .Zablokowane}}{{if .Testowy}}
   <form method="post" action="/testowe-wylaczenie" class="testowe">
     <button>Wyłącz blokadę testowo</button>
-    <p>Tego przycisku nie będzie, gdy zacznie działać karta NFC.</p>
+    <p>Tego przycisku nie będzie, gdy potwierdzisz, że karta NFC działa.</p>
   </form>
   {{else}}<p class="podpowiedz">Aby odblokować, przyłóż kartę do iPhone'a.</p>{{end}}{{end}}
 </main>{{template "stopka"}}{{end}}

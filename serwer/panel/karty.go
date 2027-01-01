@@ -1,0 +1,141 @@
+package panel
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"errors"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/piotrekpi/zatrzask/serwer/blokada"
+)
+
+// czasWyboru: tyle po przyłożeniu karty można wybrać, co odblokować.
+const czasWyboru = 2 * time.Minute
+
+type widokKart struct {
+	Karty   []blokada.Karta
+	Link    string
+	Klucz   string // karta w trakcie dodawania
+	Trwa    bool
+	Problem string
+}
+
+func (p *Panel) karty(w http.ResponseWriter, r *http.Request) { p.pokazKarty(w, http.StatusOK, "") }
+
+func (p *Panel) pokazKarty(w http.ResponseWriter, status int, problem string) {
+	v := widokKart{Karty: p.Magazyn.Karty(), Klucz: p.Magazyn.KluczNowejKarty(), Problem: problem, Trwa: len(p.zablokowane()) > 0}
+	if p.Adres != "" {
+		v.Link = p.Adres + "/karta"
+	}
+	p.pokaz(w, status, "karty", v)
+}
+
+func (p *Panel) zmienKarty(f func(r *http.Request) error) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		p.poZmianie(w, r, f(r), "/karty", func(tresc string) { p.pokazKarty(w, http.StatusBadRequest, tresc) })
+	}
+}
+
+func (p *Panel) zablokowane() []blokada.Status {
+	var z []blokada.Status
+	for _, s := range p.Magazyn.Statusy() {
+		if s.Blokada != nil {
+			z = append(z, s)
+		}
+	}
+	return z
+}
+
+type widokOdblokowania struct {
+	Kod         string
+	Urzadzenia  []blokada.Status
+	Nowa        bool // karta została właśnie dodana
+	Odblokowane string
+	Blad, Rada  string
+}
+
+// przylozono otwiera się z karty. Loguje sama karta: jej podpisu nie da się podrobić ani użyć drugi raz.
+func (p *Panel) przylozono(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	picc, podpis := q.Get("picc_data"), q.Get("cmac")
+	if strings.Trim(picc+podpis, "0") == "" {
+		p.pokaz(w, http.StatusBadRequest, "odblokuj", widokOdblokowania{
+			Blad: "Karta nie wysyła podpisu", Rada: "W aplikacji NFC.cool włącz na karcie SUN w trybie szyfrowanym (Encrypted).",
+		})
+		return
+	}
+	_, nowa, err := p.Magazyn.Przylozono(picc, podpis)
+	var formularz blokada.BladFormularza
+	v, status := widokOdblokowania{}, http.StatusForbidden
+	switch {
+	case err == nil:
+		status = http.StatusOK
+		v = widokOdblokowania{Nowa: nowa, Urzadzenia: p.zablokowane()}
+		if len(v.Urzadzenia) > 0 {
+			v.Kod = p.nowyWybor()
+		}
+	case errors.Is(err, blokada.ErrZuzytyLink):
+		v.Blad, v.Rada = "Ten link był już użyty", "Przyłóż kartę jeszcze raz. Każde przyłożenie daje nowy link."
+	case errors.Is(err, blokada.ErrKartaFabryczna):
+		v.Blad, v.Rada = "Karta ma jeszcze klucz fabryczny", "W aplikacji NFC.cool ustaw Key 0 na klucz z panelu i przyłóż kartę ponownie."
+	case errors.Is(err, blokada.ErrObcaKarta):
+		v.Blad, v.Rada = "Nie znam tej karty", "Dodaj ją w panelu. Jeśli właśnie ją dodajesz, sprawdź, czy klucz na karcie jest taki sam jak w panelu."
+	case errors.As(err, &formularz):
+		v.Blad = formularz.Tresc
+	default:
+		status, v.Blad = http.StatusInternalServerError, "Nie udało się zapisać odczytu. Przyłóż kartę jeszcze raz."
+	}
+	p.pokaz(w, status, "odblokuj", v)
+}
+
+func (p *Panel) nowyWybor() string {
+	b := make([]byte, 32)
+	rand.Read(b)
+	kod := base64.RawURLEncoding.EncodeToString(b)
+	teraz := time.Now()
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for k, koniec := range p.wybory {
+		if teraz.After(koniec) {
+			delete(p.wybory, k)
+		}
+	}
+	p.wybory[sha256.Sum256([]byte(kod))] = teraz.Add(czasWyboru)
+	return kod
+}
+
+func (p *Panel) odblokuj(w http.ResponseWriter, r *http.Request) {
+	r.ParseForm()
+	skrot := sha256.Sum256([]byte(r.PostForm.Get("kod")))
+	id := r.PostForm["urzadzenie"]
+	p.mu.Lock()
+	wazny := time.Now().Before(p.wybory[skrot])
+	if wazny && len(id) > 0 {
+		delete(p.wybory, skrot)
+	}
+	p.mu.Unlock()
+	switch {
+	case !wazny:
+		p.pokaz(w, http.StatusForbidden, "odblokuj", widokOdblokowania{Blad: "Minęły 2 minuty", Rada: "Przyłóż kartę jeszcze raz."})
+		return
+	case len(id) == 0:
+		p.pokaz(w, http.StatusBadRequest, "odblokuj", widokOdblokowania{Kod: r.PostForm.Get("kod"), Urzadzenia: p.zablokowane()})
+		return
+	}
+	var nazwy []string
+	for _, s := range p.zablokowane() {
+		for _, x := range id {
+			if x == s.ID {
+				nazwy = append(nazwy, s.Nazwa)
+			}
+		}
+	}
+	if err := p.Magazyn.Wylacz(id...); err != nil {
+		p.pokaz(w, http.StatusInternalServerError, "odblokuj", widokOdblokowania{Blad: "Nie udało się odblokować", Rada: "Przyłóż kartę jeszcze raz."})
+		return
+	}
+	p.pokaz(w, http.StatusOK, "odblokuj", widokOdblokowania{Odblokowane: wylicz(nazwy)})
+}

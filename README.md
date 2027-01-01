@@ -11,6 +11,7 @@ Bez płatnego konta Apple Developer.
 - **[Uruchom na swoim Macu](docs/LOKALNIE.md)**
 - **[Wdrożenie na VPS](docs/VPS.md)**
 - [Urządzenia i instalatory](docs/URZADZENIA.md)
+- [Karta NFC: ustawienie krok po kroku](docs/KARTA.md)
 - [Filtry: reklamy, 18+, oszustwa, hazard](docs/FILTRY.md)
 - [Etap 1: testowanie i wdrożenie resolvera](docs/ETAP-1.md)
 - [Awaria serwera: jak odzyskać internet](docs/AWARIA.md)

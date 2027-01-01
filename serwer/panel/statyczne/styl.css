@@ -34,15 +34,18 @@ strong { font-weight: 600; }
 .gora nav [aria-current]:hover { color: var(--na-tuszu); }
 
 .stan { display: flex; align-items: center; gap: 28px; padding: 38px 34px; border-radius: 30px; background: linear-gradient(140deg, #2b2f38, #14161b 70%); color: #fff; box-shadow: var(--cien); }
-.stan svg { flex: none; width: 120px; height: 80px; }
+.stan .godlo svg { width: 104px; height: 104px; }
 .stan p { margin-top: 6px; font-size: 1.05rem; color: #c3c8d2; }
-.stan .zamek { fill: #fff; }
-.stan .skobel, .stan .rygiel { fill: #767e8d; }
 .stan.trwa { background: linear-gradient(140deg, #ffc95c, #ffa60d 75%); color: var(--na-bloku); }
 .stan.trwa p { color: inherit; }
-.stan.trwa .zamek, .stan.trwa .skobel, .stan.trwa .rygiel { fill: var(--na-bloku); }
-.stan.trwa .rygiel { transform: translateX(16px); animation: zatrzask .35s cubic-bezier(.3, 1.5, .6, 1); }
-@keyframes zatrzask { from { transform: none; } }
+.godlo { flex: none; display: block; line-height: 0; }
+.godlo path { fill: none; stroke-width: 9; stroke-linecap: round; }
+.palak { stroke: currentColor; transform: translateY(-9px); opacity: .6; }
+.korpus { fill: currentColor; }
+.dziurka { stroke: #1f2229; }
+.zamknieta .palak { transform: none; opacity: 1; animation: zatrzask .4s cubic-bezier(.3, 1.6, .6, 1); }
+.stan.trwa .dziurka { stroke: #ffb224; }
+@keyframes zatrzask { from { transform: translateY(-9px); } }
 
 .grupa { list-style: none; margin: 0; padding: 0; background: var(--karta); border-radius: 24px; box-shadow: var(--cien); overflow: hidden; }
 .wiersz { display: flex; align-items: center; gap: 14px; min-height: 74px; margin: 0; padding: 14px 20px; color: inherit; font-weight: 400; text-decoration: none; }
@@ -122,6 +125,19 @@ footer button { border-color: transparent; color: var(--cichy); font-weight: 400
 .kroki li::before { content: counter(krok); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--karta); font-weight: 600; }
 .opis-dol { font-size: .95rem; color: var(--cichy); }
 
+.odblokuj { max-width: 440px; padding-top: 9vh; text-align: center; }
+.odblokuj .godlo svg { width: 120px; height: 120px; }
+.odblokuj .godlo { color: var(--dobrze); }
+.odblokuj .godlo.zamknieta { color: var(--blok); }
+.odblokuj .godlo.blad { color: var(--szary); }
+.odblokuj .dziurka { stroke: var(--tlo); }
+.odblokuj h1 { margin-top: 18px; }
+.odblokuj form { margin-top: 24px; text-align: left; }
+.odblokuj > .przycisk { margin-top: 26px; }
+.w-karcie li::before { background: var(--tlo); }
+.w-karcie .kopiowanie { margin-top: 10px; }
+.w-karcie li + li { margin-top: 0; }
+
 .logowanie { max-width: 360px; padding-top: 16vh; text-align: center; }
 .logowanie h1 { margin-top: 16px; }
 .logowanie form { text-align: left; }
@@ -178,7 +194,7 @@ dialog p { color: var(--cichy); }
 }
 @media (max-width: 440px) {
   .stan { gap: 18px; padding: 30px 20px; }
-  .stan svg { width: 81px; height: 54px; }
+  .stan .godlo svg { width: 78px; height: 78px; }
   h1 { font-size: 1.75rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

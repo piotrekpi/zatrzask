@@ -1,0 +1,34 @@
+{{define "tytul"}}Karta NFC{{end}}
+{{define "tresc"}}{{template "menu" "urzadzenia"}}
+<main>
+  <a class="wstecz" href="/urzadzenia">{{template "strzalka"}}Urządzenia</a>
+  <h1>Karta NFC</h1>
+  <p class="podtytul">Przykładasz ją do telefonu i odblokowujesz wybrane urządzenia.</p>
+  {{with .Problem}}<p class="problem" role="alert">{{.}}</p>{{end}}
+  {{if .Karty}}
+  <h2>Twoje karty</h2>
+  <ul class="grupa">{{range .Karty}}<li class="wiersz">
+    <span class="tekst"><strong>{{.Nazwa}}</strong><small>Dodano {{.Dodano.Format "02.01.2006"}}</small></span>
+    {{if not $.Trwa}}<form method="post" action="/karty/{{.ID}}/usun" data-tytul="Usunąć kartę?" data-opis="Przestanie odblokowywać. Możesz ją później dodać jeszcze raz." data-tak="Usuń"><button class="usun">Usuń</button></form>{{end}}
+  </li>{{end}}</ul>{{end}}
+
+  {{if .Klucz}}
+  <h2>Ustaw kartę iPhone'em</h2>
+  <div class="karta">
+    <p>Potrzebujesz karty <b>NTAG 424 DNA</b> i aplikacji NFC.cool Tools.</p>
+    <a class="przycisk" href="https://apps.apple.com/app/id1249686798">Pobierz NFC.cool Tools</a>
+    <ol class="kroki w-karcie">
+      <li>W aplikacji odczytaj kartę i zapisz na niej ten link (rodzaj: <b>URL</b>).
+        <div class="kopiowanie"><input id="link" value="{{.Link}}" readonly aria-label="Link na kartę"><button type="button" data-kopiuj="link">Kopiuj</button></div></li>
+      <li>Otwórz ekran <b>NTAG 424</b> i ustaw <b>Key 0</b> jako klucz <b>hex</b>.
+        <div class="kopiowanie"><input id="klucz" value="{{.Klucz}}" readonly aria-label="Klucz karty"><button type="button" data-kopiuj="klucz">Kopiuj</button></div></li>
+      <li>Włącz <b>SUN</b> w trybie <b>Encrypted</b>. Jeśli aplikacja pyta o klucze, w obu miejscach wybierz <b>Key 0</b>.</li>
+      <li>Zamknij aplikację, przyłóż kartę do góry iPhone'a i dotknij powiadomienia. Strona pokaże „Karta dodana”.</li>
+    </ol>
+    <small>Nie pokazuj nikomu tego klucza. Po dodaniu karty zniknie z panelu.</small>
+  </div>
+  <form method="post" action="/karty/anuluj" class="usuwanie" data-tytul="Przerwać dodawanie?" data-opis="Jeśli ten klucz jest już na karcie, zapisz go najpierw. Bez niego nie zmienisz ustawień karty." data-tak="Przerwij"><button class="usun">Przerwij dodawanie</button></form>
+  {{else if not .Link}}<p class="uwaga">Karta zadziała, gdy serwer będzie miał publiczny adres HTTPS.</p>
+  {{else if .Trwa}}<p class="uwaga">Trwa blokada, więc nie można teraz dodać ani usunąć karty.</p>
+  {{else}}<form method="post" action="/karty/dodaj"><button class="glowny duzy">Dodaj kartę</button></form>{{end}}
+</main>{{template "stopka"}}{{end}}

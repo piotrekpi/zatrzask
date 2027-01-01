@@ -61,6 +61,8 @@ type stan struct {
 	Urzadzenia     []Urzadzenie `json:"urzadzenia"`
 	Profile        []Profil     `json:"profile"`
 	WyjatkiFiltrow []string     `json:"wyjatki_filtrow,omitempty"`
+	Karty          []Karta      `json:"karty,omitempty"`
+	NowaKarta      string       `json:"nowa_karta,omitempty"` // klucz karty czekającej na pierwsze przyłożenie
 }
 
 // Magazyn jest jedynym miejscem, które zna stan blokady. Każda zmiana najpierw trafia

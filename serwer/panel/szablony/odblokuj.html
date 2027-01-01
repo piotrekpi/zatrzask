@@ -1,0 +1,23 @@
+{{define "tytul"}}{{if .Blad}}Karta{{else if .Odblokowane}}Odblokowano{{else if .Nowa}}Karta dodana{{else}}Odblokuj{{end}}{{end}}
+{{define "tresc"}}<main class="odblokuj">
+  <div class="godlo{{if .Urzadzenia}} zamknieta{{end}}{{if .Blad}} blad{{end}}">{{template "klodka"}}</div>
+  {{if .Blad}}
+  <h1>{{.Blad}}</h1><p class="podtytul">{{.Rada}}</p>
+  {{else if .Odblokowane}}
+  <h1>Odblokowano</h1><p class="podtytul">{{.Odblokowane}}. Strony wrócą w ciągu minuty.</p>
+  {{else if .Urzadzenia}}
+  <h1>{{if .Nowa}}Karta dodana{{else}}Co odblokować?{{end}}</h1>
+  <form method="post" action="/odblokuj">
+    <input type="hidden" name="kod" value="{{.Kod}}">
+    <div class="grupa" role="group" aria-label="Zablokowane urządzenia">
+      {{range .Urzadzenia}}<label class="wiersz">{{template "ikona" .Typ}}<span class="tekst"><strong>{{.Nazwa}}</strong></span>
+        <input type="checkbox" class="pole" name="urzadzenie" value="{{.ID}}" checked></label>{{end}}
+    </div>
+    <button class="glowny duzy">Odblokuj</button>
+  </form>
+  {{else}}
+  <h1>{{if .Nowa}}Karta dodana{{else}}Karta działa{{end}}</h1>
+  <p class="podtytul">{{if .Nowa}}Od teraz wyłączysz nią blokadę.{{else}}Teraz nic nie jest zablokowane.{{end}}</p>
+  {{end}}
+  <a class="przycisk" href="/">Otwórz panel</a>
+</main>{{end}}

@@ -35,7 +35,7 @@ docs/                 instrukcje: hosting, profile, karta, testy, awaria
 - [x] **1. Resolver** - DoH, tajne adresy, reguły, testy, wdrożenie na Railway
 - [x] **2. Panel** - logowanie, usługi, własne domeny, wyjątki, profile, blokada
 - [ ] **3. Urządzenia** - dowolna liczba, osobne profile, [instalatory](URZADZENIA.md) dla iOS, macOS, Windows i Androida
-- [ ] **4. NFC** - SUN, licznik, strona odblokowania, wyjście awaryjne
+- [ ] **4. NFC** - gotowe: [karta](KARTA.md), licznik, strona odblokowania; zostały: test z prawdziwą kartą, wyjście awaryjne, usunięcie wyłącznika testowego
 - [ ] **5. Mac** - aplikacja w pasku menu
 
 Po każdym etapie powstaje instrukcja testu. Do etapu 4 blokadę można wyłączyć
@@ -60,7 +60,7 @@ zmienną `TRYB_TESTOWY` na serwerze. Potem ten wyłącznik znika z kodu.
 
 | Sekret | Gdzie |
 |---|---|
-| Klucze AES karty | menedżer haseł i zapieczętowana zmienna w Railway |
+| Klucz AES karty | na karcie, w aplikacji NFC.cool i na dysku serwera |
 | Hasło do panelu | menedżer haseł; na serwerze tylko skrót |
 | Tajne adresy DoH | w profilach na urządzeniach i na dysku serwera |
 
