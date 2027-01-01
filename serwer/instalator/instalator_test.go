@@ -15,6 +15,10 @@ func TestMobileconfig(t *testing.T) {
 	if err != nil || !strings.Contains(string(a), "<string>"+adres+"</string>") {
 		t.Fatalf("%v\n%s", err, a)
 	}
+	// Bez tego macOS 26.1+ odrzuca profil z mylącym błędem „Nie można utworzyć usługi VPN”.
+	if !strings.Contains(string(a), "<key>PayloadScope</key>\n\t<string>System</string>") {
+		t.Error("profil nie jest systemowy")
+	}
 	d := xml.NewDecoder(bytes.NewReader(a))
 	for {
 		if _, err := d.Token(); err == io.EOF {
