@@ -33,8 +33,10 @@ const (
 )
 
 type Blokada struct {
-	Profil string    `json:"profil"`
-	Od     time.Time `json:"od"`
+	Profil     string    `json:"profil"`
+	Od         time.Time `json:"od"`
+	Do         time.Time `json:"do,omitzero"` // zero: do odblokowania kartą
+	BezOdwrotu bool      `json:"bez_odwrotu,omitempty"`
 }
 
 type Urzadzenie struct {
@@ -63,6 +65,9 @@ type stan struct {
 	WyjatkiFiltrow []string     `json:"wyjatki_filtrow,omitempty"`
 	Wyjscie        *wyjscie     `json:"wyjscie,omitempty"`
 	UzyteWyjscia   []time.Time  `json:"uzyte_wyjscia,omitempty"`
+	Sesje          []Sesja      `json:"sesje,omitempty"`
+	Cel            int          `json:"cel,omitempty"` // godzin w tygodniu
+	Plany          []Plan       `json:"plany,omitempty"`
 	Karty          []Karta      `json:"karty,omitempty"`
 	NowaProsta     string       `json:"nowa_prosta,omitempty"` // sekret z linku karty NTAG215, j.w.
 	NowaKarta      string       `json:"nowa_karta,omitempty"`  // klucz karty czekającej na pierwsze przyłożenie
@@ -217,29 +222,9 @@ func (m *Magazyn) Statusy() []Status {
 
 // Wlacz zaczyna blokadę na podanych urządzeniach, na wszystkich albo na żadnym. Każde może mieć
 // inny profil. Trwającej nie można zastąpić, bo inny profil mógłby być łagodniejszy.
-func (m *Magazyn) Wlacz(wybory ...Wybor) error {
-	return m.zmien(func(s *stan) error {
-		if len(wybory) == 0 {
-			return ErrNieznaneUrzadzenie
-		}
-		od := time.Now().UTC().Truncate(time.Second)
-		for _, w := range wybory {
-			if !slices.ContainsFunc(s.Profile, func(p Profil) bool { return p.ID == w.Profil }) {
-				return ErrNieznanyProfil
-			}
-			u := s.urzadzenie(w.Urzadzenie)
-			if u == nil {
-				return ErrNieznaneUrzadzenie
-			}
-			if u.Blokada != nil {
-				return ErrJuzZablokowane
-			}
-			u.Profil, u.Blokada = w.Profil, &Blokada{Profil: w.Profil, Od: od}
-		}
-		return nil
-	})
-}
+func (m *Magazyn) Wlacz(wybory ...Wybor) error { return m.WlaczNa(time.Time{}, false, wybory...) }
 
+// Wylacz kończy blokadę po przyłożeniu karty.
 func (m *Magazyn) Wylacz(urzadzenia ...string) error {
 	return m.zmien(func(s *stan) error {
 		for _, id := range urzadzenia {
@@ -247,8 +232,10 @@ func (m *Magazyn) Wylacz(urzadzenia ...string) error {
 			if u == nil {
 				return ErrNieznaneUrzadzenie
 			}
-			u.Blokada = nil
-			s.pominWWyjsciu(id)
+			if u.Blokada != nil && u.Blokada.BezOdwrotu {
+				return ErrBezOdwrotu
+			}
+			s.zakoncz(u, m.teraz(), KoniecKarta)
 		}
 		return nil
 	})
@@ -267,12 +254,22 @@ func (s *stan) urzadzenie(id string) *Urzadzenie {
 func (m *Magazyn) zmien(f func(*stan) error) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	nowy := m.stan
-	nowy.Urzadzenia = slices.Clone(m.stan.Urzadzenia)
-	nowy.Profile = slices.Clone(m.stan.Profile)
+	nowy := m.kopia()
+	nowy.uplyw(m.teraz()) // f ma widzieć stan na teraz
 	if err := f(&nowy); err != nil {
 		return err
 	}
+	return m.zatwierdz(nowy)
+}
+
+func (m *Magazyn) kopia() stan {
+	nowy := m.stan
+	nowy.Urzadzenia = slices.Clone(m.stan.Urzadzenia)
+	nowy.Profile = slices.Clone(m.stan.Profile)
+	return nowy
+}
+
+func (m *Magazyn) zatwierdz(nowy stan) error {
 	nowy.uzupelnij()
 	if err := m.zapisz(nowy); err != nil {
 		return err

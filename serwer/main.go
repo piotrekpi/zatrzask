@@ -213,6 +213,7 @@ func uruchom() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	go p.filtry.Pracuj(ctx)
+	go p.magazyn.Pilnuj(ctx)
 	blad := make(chan error, 1)
 	go func() { blad <- serwer.ListenAndServe() }()
 	slog.Info("serwer działa", "port", k.port)

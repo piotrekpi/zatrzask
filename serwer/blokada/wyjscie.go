@@ -71,6 +71,8 @@ func (m *Magazyn) ZacznijWyjscie() error {
 		switch {
 		case !s.trwaBlokada():
 			return zlyFormularz("Nic nie jest zablokowane.")
+		case !slices.ContainsFunc(s.Urzadzenia, mozliwaDoZdjecia):
+			return zlyFormularz("Trwa tryb bez odwrotu. Skończy się sam.")
 		case w.Trwa:
 			return nil // ponowne naciśnięcie nie zaczyna czekania od nowa
 		case w.Zostalo == 0:
@@ -78,7 +80,7 @@ func (m *Magazyn) ZacznijWyjscie() error {
 		}
 		n := &wyjscie{Od: m.teraz().UTC()}
 		for _, u := range s.Urzadzenia {
-			if u.Blokada != nil {
+			if mozliwaDoZdjecia(u) {
 				n.Urzadzenia = append(n.Urzadzenia, u.ID)
 			}
 		}
@@ -86,6 +88,8 @@ func (m *Magazyn) ZacznijWyjscie() error {
 		return nil
 	})
 }
+
+func mozliwaDoZdjecia(u Urzadzenie) bool { return u.Blokada != nil && !u.Blokada.BezOdwrotu }
 
 func (m *Magazyn) AnulujWyjscie() error {
 	return m.zmien(func(s *stan) error { s.Wyjscie = nil; return nil })
@@ -105,8 +109,8 @@ func (m *Magazyn) UzyjWyjscia() error {
 			return zlyFormularz("W tym miesiącu nie masz już wyjść awaryjnych.")
 		}
 		for _, id := range w.Urzadzenia {
-			if u := s.urzadzenie(id); u != nil {
-				u.Blokada = nil
+			if u := s.urzadzenie(id); u != nil && mozliwaDoZdjecia(*u) {
+				s.zakoncz(u, teraz, KoniecAwaryjny)
 			}
 		}
 		s.UzyteWyjscia = append(s.wyjsciaWMiesiacu(teraz), teraz.UTC())

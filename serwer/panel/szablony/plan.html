@@ -1,0 +1,28 @@
+{{define "tytul"}}{{if .Plan.ID}}Edytuj plan{{else}}Nowy plan{{end}}{{end}}
+{{define "tresc"}}{{template "menu" "blokada"}}
+<main>
+  <a class="wstecz" href="/harmonogram">{{template "strzalka"}}Harmonogram</a>
+  <h1>{{if .Plan.ID}}Edytuj plan{{else}}Nowy plan{{end}}</h1>
+  {{with .Problem}}<p class="problem" role="alert">{{.}}</p>{{end}}
+  {{$plan := .Plan}}
+  <form method="post" action="/harmonogram/zapisz">
+    <input type="hidden" name="id" value="{{.Plan.ID}}">
+    <label for="nazwa">Nazwa</label>
+    <input id="nazwa" name="nazwa" value="{{.Plan.Nazwa}}" maxlength="40" required placeholder="np. Szkoła">
+    <h2 id="dni">Dni</h2>
+    <div class="wybory dni" role="group" aria-labelledby="dni">{{range .Dni}}<label class="wybor"><input type="checkbox" name="dzien" value="{{.Nr}}"{{if ma $plan.Dni .Nr}} checked{{end}} aria-label="{{.Nazwa}}"><span>{{.Skrot}}</span></label>{{end}}</div>
+    <div class="godziny">
+      <label>Od<input type="time" name="od" value="{{.Plan.Od}}" required></label>
+      <label>Do<input type="time" name="do" value="{{.Plan.Do}}" required></label>
+    </div>
+    <p class="przypis">Jeśli koniec jest wcześniej niż początek, plan trwa do następnego dnia.</p>
+    <h2 id="plan-urzadzenia">Urządzenia</h2>
+    <div class="wybory" role="group" aria-labelledby="plan-urzadzenia">{{range .Urzadzenia}}<label class="wybor"><input type="checkbox" name="urzadzenie" value="{{.ID}}"{{if zawiera $plan.Urzadzenia .ID}} checked{{end}}>{{template "ikona" .Typ}}<span>{{.Nazwa}}</span></label>{{end}}</div>
+    <h2><label for="profil">Profil</label></h2>
+    <select id="profil" name="profil" class="szeroki">{{range .Profile}}<option value="{{.ID}}"{{if eq .ID $plan.Profil}} selected{{end}}>{{.Nazwa}}</option>{{end}}</select>
+    <div class="grupa odstep"><label class="wiersz"><span class="tekst"><strong>Plan włączony</strong></span><input type="checkbox" class="przelacznik" name="wlaczony" value="1"{{if .Plan.Wlaczony}} checked{{end}}></label></div>
+    <p class="przypis">Blokadę z planu możesz skrócić kartą. Jeśli te godziny właśnie trwają, plan zacznie działać od następnego razu.</p>
+    <button class="glowny duzy">Zapisz plan</button>
+  </form>
+  {{if .Plan.ID}}<form method="post" action="/harmonogram/{{.Plan.ID}}/usun" class="usuwanie" data-tytul="Usunąć plan?" data-opis="Blokada nie będzie się już włączać sama." data-tak="Usuń"><button class="usun">Usuń plan</button></form>{{end}}
+</main>{{template "stopka"}}{{end}}

@@ -1,0 +1,54 @@
+{{define "tytul"}}Statystyki{{end}}
+{{define "tresc"}}{{template "menu" "statystyki"}}
+<main>
+  <h1>Statystyki</h1>
+  {{with .Problem}}<p class="problem" role="alert">{{.}}</p>{{end}}
+  {{if .Pusto}}<p class="uwaga">Zbieranie danych właśnie się zaczyna. Włącz blokadę, a pojawi się tu pierwszy wynik.</p>{{end}}
+
+  <section class="karta cel">
+    <svg viewBox="0 0 120 120" role="img" aria-label="Cel tygodniowy: {{.Procent}}"><circle class="tor" cx="60" cy="60" r="50"/>{{if .Kreska}}<circle class="postep" cx="60" cy="60" r="50" pathLength="100" stroke-dasharray="{{.Kreska}} 100" transform="rotate(-90 60 60)"/>{{end}}<text x="60" y="68" text-anchor="middle">{{.Procent}}</text></svg>
+    <div>
+      <h2>Cel na ten tydzień</h2>
+      <p class="duza">{{.Tydzien}} <span>z {{.Cel}} h</span></p>
+      <p class="cichy">{{if .CelOsiagniety}}Cel osiągnięty. Dobra robota!{{else}}Brakuje {{.Brakuje}}.{{end}} Poprzedni tydzień: {{.Poprzedni}}.</p>
+      <form method="post" action="/statystyki/cel" class="zmiana-celu"><select name="cel" aria-label="Cel tygodniowy">{{$cel := .Cel}}{{range .Cele}}<option value="{{.}}"{{if eq . $cel}} selected{{end}}>{{.}} h</option>{{end}}</select><button>Zmień cel</button></form>
+    </div>
+  </section>
+
+  <dl class="liczby">
+    <div><dt>Dziś</dt><dd>{{.Dzis}}</dd></div>
+    <div><dt>Seria</dt><dd>{{.Seria}}</dd><dd class="pod">Najdłuższa: {{.NajdluzszaSeria}}</dd></div>
+    <div><dt>Najdłużej bez przerwy</dt><dd>{{.Najdluzsza}}</dd></div>
+    <div><dt>Najlepszy dzień</dt><dd>{{.Rekord}}</dd>{{with .KiedyRekord}}<dd class="pod">{{.}}</dd>{{end}}</div>
+    <div><dt>Łącznie</dt><dd>{{.Lacznie}}</dd></div>
+    <div><dt>Ukończone blokady</dt><dd>{{.Sesji}}</dd></div>
+  </dl>
+
+  <section class="karta wykres">
+    <h2>Ten tydzień (godziny:minuty)</h2>
+    <svg viewBox="0 0 336 172" role="img" aria-label="Czas blokady w dniach tego tygodnia. Liczby są w tabeli pod wykresem.">
+      <path class="os" d="M0 144.5h336"/>
+      {{range .Slupki}}<g class="slupek"><title>{{.Nazwa}}: {{.Czas}}</title><rect class="pole-dotyku" x="{{.X}}" y="0" width="48" height="172"/>
+        {{if not .Pusty}}<path class="dane" d="{{.Ksztalt}}"/><text class="wartosc" x="{{.Srodek}}" y="{{.YOpisu}}" text-anchor="middle">{{.Krotko}}</text>{{end}}
+        <text class="dzien{{if .Dzis}} dzis{{end}}" x="{{.Srodek}}" y="164" text-anchor="middle">{{.Skrot}}</text></g>{{end}}
+    </svg>
+    <details><summary>{{template "strzalka"}}Pokaż w tabeli</summary><table><thead><tr><th>Dzień</th><th>Czas</th></tr></thead><tbody>{{range .Slupki}}<tr><td>{{.Nazwa}}</td><td>{{.Czas}}</td></tr>{{end}}</tbody></table></details>
+  </section>
+
+  <section class="karta wykres">
+    <h2>Ostatnie 12 tygodni</h2>
+    <svg viewBox="0 0 334 194" role="img" aria-label="Kalendarz czasu blokady z ostatnich 12 tygodni">{{range .Kratki}}<rect class="poziom-{{.Poziom}}" x="{{.X}}" y="{{.Y}}" width="26" height="26" rx="6"><title>{{.Opis}}</title></rect>{{end}}</svg>
+    <p class="legenda"><svg viewBox="0 0 132 20" aria-hidden="true"><rect class="poziom-0" width="20" height="20" rx="5"/><rect class="poziom-1" x="28" width="20" height="20" rx="5"/><rect class="poziom-2" x="56" width="20" height="20" rx="5"/><rect class="poziom-3" x="84" width="20" height="20" rx="5"/><rect class="poziom-4" x="112" width="20" height="20" rx="5"/></svg>Od zera do ponad 6 h dziennie</p>
+  </section>
+
+  {{if .WgUrzadzen}}<section class="karta udzialy"><h2>Urządzenia, ostatnie 30 dni</h2>{{template "udzialy" .WgUrzadzen}}</section>
+  <section class="karta udzialy"><h2>Profile, ostatnie 30 dni</h2>{{template "udzialy" .WgProfili}}</section>{{end}}
+
+  <h2>Odznaki: {{.Zdobyte}} z {{len .Odznaki}}</h2>
+  <ul class="odznaki">{{range .Odznaki}}<li{{if .Zdobyta}} class="zdobyta"{{end}}><span class="medal" aria-hidden="true">{{.Znak}}</span><strong>{{.Nazwa}}</strong><small>{{.Opis}}</small>{{if .Zdobyta}}<span class="ukryte">Zdobyta</span>{{end}}</li>{{end}}</ul>
+
+  {{if .Ostatnie}}<h2>Ostatnie blokady</h2>
+  <ul class="grupa">{{range .Ostatnie}}<li class="wiersz"><span class="tekst"><strong>{{.Urzadzenie}}, {{.Profil}}</strong><small>{{.Kiedy}}. Koniec: {{.JakKoniec}}</small></span><span>{{.Trwala}}</span></li>{{end}}</ul>{{end}}
+  <p class="przypis">Dwa urządzenia zablokowane naraz liczą się w sumie raz. Dzień wchodzi do serii od 15 minut. Nie zapisujemy, jakie strony otwierasz.</p>
+</main>{{template "stopka"}}{{end}}
+{{define "udzialy"}}<ul>{{range .}}<li><span>{{.Nazwa}}</span><span>{{.Czas}}</span><svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="dane" width="{{.Szerokosc}}" height="8"/></svg></li>{{end}}</ul>{{end}}

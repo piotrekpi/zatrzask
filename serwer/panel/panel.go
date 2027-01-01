@@ -75,8 +75,8 @@ func (p *Panel) Handler() (http.Handler, error) {
 	p.wybory = map[[32]byte]time.Time{}
 	p.wszyscy = rate.NewLimiter(rate.Every(3*time.Second), 30)
 	p.szablony = map[string]*template.Template{}
-	for _, n := range []string{"logowanie", "glowna", "profile", "profil", "urzadzenia", "noweurzadzenie", "urzadzenie", "instalacja", "filtry", "karty", "odblokuj", "wyjscie", "blad"} {
-		t, err := template.New("").Funcs(template.FuncMap{"zawiera": slices.Contains[[]string]}).
+	for _, n := range []string{"logowanie", "glowna", "profile", "profil", "urzadzenia", "noweurzadzenie", "urzadzenie", "instalacja", "filtry", "karty", "odblokuj", "wyjscie", "statystyki", "plany", "plan", "blad"} {
+		t, err := template.New("").Funcs(template.FuncMap{"zawiera": slices.Contains[[]string], "ma": slices.Contains[[]int]}).
 			ParseFS(plikiSzablonow, "szablony/uklad.html", "szablony/"+n+".html")
 		if err != nil {
 			return nil, err
@@ -107,6 +107,14 @@ func (p *Panel) Handler() (http.Handler, error) {
 	mux.HandleFunc("GET /urzadzenia/{id}", p.chronione(p.urzadzenie))
 	mux.HandleFunc("POST /urzadzenia/{id}", p.chronione(p.zmienUrzadzenie))
 	mux.HandleFunc("POST /urzadzenia/{id}/usun", p.chronione(p.usunUrzadzenie))
+	mux.HandleFunc("POST /przedluz/{id}", p.chronione(p.przedluz))
+	mux.HandleFunc("GET /statystyki", p.chronione(p.statystyki))
+	mux.HandleFunc("POST /statystyki/cel", p.chronione(p.ustawCel))
+	mux.HandleFunc("GET /harmonogram", p.chronione(p.plany))
+	mux.HandleFunc("GET /harmonogram/nowy", p.chronione(p.plan))
+	mux.HandleFunc("GET /harmonogram/{id}", p.chronione(p.plan))
+	mux.HandleFunc("POST /harmonogram/zapisz", p.chronione(p.zapiszPlan))
+	mux.HandleFunc("POST /harmonogram/{id}/usun", p.chronione(p.usunPlan))
 	mux.HandleFunc("GET /wyjscie", p.chronione(p.wyjscie))
 	mux.HandleFunc("POST /wyjscie/start", p.chronione(p.zmienWyjscie(p.Magazyn.ZacznijWyjscie, "/wyjscie")))
 	mux.HandleFunc("POST /wyjscie/uzyj", p.chronione(p.zmienWyjscie(p.Magazyn.UzyjWyjscia, "/")))
@@ -131,7 +139,7 @@ func (p *Panel) Handler() (http.Handler, error) {
 func (p *Panel) naglowki(h http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		n := w.Header()
-		n.Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
+		n.Set("Content-Security-Policy", "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'")
 		n.Set("X-Content-Type-Options", "nosniff")
 		n.Set("Referrer-Policy", "same-origin")
 		if p.Adres != "" {
@@ -247,6 +255,8 @@ type widokUrzadzenia struct {
 	NazwaTypu, NazwaProfilu, Od, Kontakt string
 	NazwyFiltrow                         string
 	Zablokowane, Polaczone               bool
+	KoniecO, Zostalo                     string // puste, gdy blokada nie ma końca
+	Sekundy                              int
 }
 
 type widokGlowny struct {
@@ -256,6 +266,14 @@ type widokGlowny struct {
 	Wolne       bool   // jest jeszcze co zablokować
 	MaKarte     bool
 	Wyjscie     bool // trwa wyjście awaryjne
+	DoZdjecia   bool // coś da się odblokować kartą
+	SekundyOd   int
+	TrwaOd      string
+	Dzis, Seria string
+	Procent     int
+	Zacheta     string
+	Godzina     string // podpowiedź w polu „Do godziny”
+	OpisPlanow  string
 	Problem     string
 }
 
@@ -265,17 +283,48 @@ func (p *Panel) glowna(w http.ResponseWriter, r *http.Request) {
 
 func (p *Panel) pokazGlowna(w http.ResponseWriter, status int, problem string) {
 	v := widokGlowny{Profile: p.wierszeProfili(), MaKarte: len(p.Magazyn.Karty()) > 0, Wyjscie: p.Magazyn.Wyjscie().Trwa, Problem: problem}
+	teraz := time.Now()
+	var od time.Time // najdłużej trwająca blokada
 	var zablokowane []string
 	for _, s := range p.Magazyn.Statusy() {
 		u := p.widok(s)
 		if u.Zablokowane {
 			zablokowane = append(zablokowane, s.Nazwa)
+			v.DoZdjecia = v.DoZdjecia || !s.Blokada.BezOdwrotu
+			if od.IsZero() || s.Blokada.Od.Before(od) {
+				od = s.Blokada.Od
+			}
 		} else {
 			v.Wolne = true
 		}
 		v.Urzadzenia = append(v.Urzadzenia, u)
 	}
 	v.Zablokowane = wylicz(zablokowane)
+	st := p.Magazyn.Statystyki()
+	v.Dzis, v.Seria = dlugosc(st.Dzis), dni(st.Seria)
+	v.Procent = procentCelu(st)
+	if !od.IsZero() {
+		trwa := max(0, teraz.Sub(od))
+		v.SekundyOd, v.TrwaOd = int(trwa.Seconds()), dlugosc(trwa)
+		switch {
+		case st.Sesji == 0:
+		case trwa > st.Najdluzsza:
+			v.Zacheta = "Nowy rekord! Jeszcze nigdy nie było tak długo bez przerwy."
+		default:
+			v.Zacheta = "Do rekordu bez przerwy brakuje " + dlugosc(st.Najdluzsza-trwa+time.Minute) + "."
+		}
+	}
+	v.Godzina = teraz.In(blokada.Strefa).Add(2 * time.Hour).Truncate(30 * time.Minute).Format("15:04")
+	v.OpisPlanow = "Włączaj blokadę automatycznie"
+	wlaczone := 0
+	for _, x := range p.Magazyn.Plany() {
+		if x.Wlaczony {
+			wlaczone++
+		}
+	}
+	if wlaczone > 0 {
+		v.OpisPlanow = fmt.Sprintf("Włączone plany: %d", wlaczone)
+	}
 	p.pokaz(w, status, "glowna", v)
 }
 
@@ -296,6 +345,10 @@ func (p *Panel) widok(s blokada.Status) widokUrzadzenia {
 		u.Zablokowane, u.Od = true, opisCzasu(time.Since(s.Blokada.Od))
 		x, _ := p.znajdzProfil(s.Blokada.Profil)
 		u.NazwaProfilu = x.Nazwa
+		if do := s.Blokada.Do; !do.IsZero() {
+			zostalo := max(0, time.Until(do))
+			u.KoniecO, u.Zostalo, u.Sekundy = kiedy(do, time.Now()), dlugosc(zostalo+time.Minute-1), int(zostalo.Seconds())+2
+		}
 	}
 	return u
 }
@@ -331,7 +384,12 @@ func (p *Panel) wlacz(w http.ResponseWriter, r *http.Request) {
 	for _, id := range r.PostForm["urzadzenie"] {
 		wybory = append(wybory, blokada.Wybor{Urzadzenie: id, Profil: r.PostForm.Get("profil-" + id)})
 	}
-	err := p.Magazyn.Wlacz(wybory...)
+	do, err := czasZFormularza(r.PostForm.Get("czas"), r.PostForm.Get("godzina"), time.Now())
+	if err != nil {
+		p.pokazGlowna(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	err = p.Magazyn.WlaczNa(do, r.PostForm.Get("bez_odwrotu") == "1", wybory...)
 	p.poZmianie(w, r, err, "/", func(tresc string) { p.pokazGlowna(w, http.StatusBadRequest, tresc) })
 }
 

@@ -5,14 +5,15 @@
   <h1>Wyjście awaryjne</h1>
   <p class="podtytul">Gdy nie masz przy sobie karty. Czekasz 10 minut i odblokowujesz bez niej.</p>
   {{with .Problem}}<p class="problem" role="alert">{{.}}</p>{{end}}
-  {{if not .Zablokowane}}<p class="uwaga">Nic nie jest teraz zablokowane.</p>
+  {{with .BezOdwrotu}}<p class="uwaga">Tryb bez odwrotu: {{.}}. Tego nie da się skrócić.</p>{{end}}
+  {{if not .Zablokowane}}{{if not .BezOdwrotu}}<p class="uwaga">Nic nie jest teraz zablokowane.</p>{{end}}
   {{else if .Trwa}}
   <div class="karta odliczanie">
     {{if .MoznaUzyc}}
     <strong>Możesz odblokować</strong><p>{{.Nazwy}}. Masz czas do {{.GodzinaKonca}}.</p>
-    <span hidden data-odlicz="{{.Sekundy}}"></span>
+    <span hidden data-odlicz="{{.Sekundy}}" data-dokad="/wyjscie"></span>
     {{else}}
-    <strong class="zegar" data-odlicz="{{.Sekundy}}">{{.GodzinaStart}}</strong><p>O {{.GodzinaStart}} odblokujesz: {{.Nazwy}}. Możesz zamknąć tę stronę i wrócić.</p>
+    <strong class="zegar" data-odlicz="{{.Sekundy}}" data-dokad="/wyjscie">{{.GodzinaStart}}</strong><p>O {{.GodzinaStart}} odblokujesz: {{.Nazwy}}. Możesz zamknąć tę stronę i wrócić.</p>
     {{end}}
   </div>
   {{if .MoznaUzyc}}<form method="post" action="/wyjscie/uzyj"><button class="glowny duzy">Odblokuj</button></form>{{end}}

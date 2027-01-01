@@ -15,15 +15,16 @@ type widokWyjscia struct {
 	Sekundy      int // do następnej zmiany na stronie
 	GodzinaStart string
 	GodzinaKonca string
+	BezOdwrotu   string
 	Problem      string
 }
 
 func (p *Panel) wyjscie(w http.ResponseWriter, r *http.Request) { p.pokazWyjscie(w, http.StatusOK, "") }
 
 func (p *Panel) pokazWyjscie(w http.ResponseWriter, status int, problem string) {
-	v := widokWyjscia{StanWyjscia: p.Magazyn.Wyjscie(), Problem: problem}
+	v := widokWyjscia{StanWyjscia: p.Magazyn.Wyjscie(), BezOdwrotu: p.bezOdwrotu(), Problem: problem}
 	var wszystkie, wybrane []string
-	for _, s := range p.zablokowane() {
+	for _, s := range p.doOdblokowania() {
 		wszystkie = append(wszystkie, s.Nazwa)
 		for _, id := range v.Urzadzenia {
 			if id == s.ID {

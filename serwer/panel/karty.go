@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -53,7 +54,26 @@ func (p *Panel) zablokowane() []blokada.Status {
 	return z
 }
 
+// doOdblokowania pomija tryb bez odwrotu.
+func (p *Panel) doOdblokowania() []blokada.Status {
+	return slices.DeleteFunc(p.zablokowane(), func(s blokada.Status) bool { return s.Blokada.BezOdwrotu })
+}
+
+// bezOdwrotu opisuje blokady, których karta nie zdejmie, np. "iPhone do 18:30".
+func (p *Panel) bezOdwrotu() string {
+	var n []string
+	for _, s := range p.zablokowane() {
+		if s.Blokada.BezOdwrotu {
+			n = append(n, s.Nazwa+" do "+kiedy(s.Blokada.Do, time.Now()))
+		}
+	}
+	return wylicz(n)
+}
+
 type widokOdblokowania struct {
+	BezOdwrotu  string
+	Trwalo      string // podsumowanie po odblokowaniu
+	Seria       string
 	Kod         string
 	Urzadzenia  []blokada.Status
 	Nowa        bool // karta została właśnie dodana
@@ -81,7 +101,7 @@ func (p *Panel) przylozono(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case err == nil:
 		status = http.StatusOK
-		v = widokOdblokowania{Nowa: nowa, Urzadzenia: p.zablokowane()}
+		v = widokOdblokowania{Nowa: nowa, Urzadzenia: p.doOdblokowania(), BezOdwrotu: p.bezOdwrotu()}
 		if len(v.Urzadzenia) > 0 {
 			v.Kod = p.nowyWybor()
 		}
@@ -133,7 +153,7 @@ func (p *Panel) wybor(w http.ResponseWriter, r *http.Request) {
 		p.pokaz(w, http.StatusForbidden, "odblokuj", widokOdblokowania{Blad: "Ten adres wygasł", Rada: "Przyłóż kartę jeszcze raz."})
 		return
 	}
-	p.pokaz(w, http.StatusOK, "odblokuj", widokOdblokowania{Kod: kod, Urzadzenia: p.zablokowane(), Nowa: r.URL.Query().Get("nowa") == "1"})
+	p.pokaz(w, http.StatusOK, "odblokuj", widokOdblokowania{Kod: kod, Urzadzenia: p.doOdblokowania(), BezOdwrotu: p.bezOdwrotu(), Nowa: r.URL.Query().Get("nowa") == "1"})
 }
 
 func (p *Panel) nowyWybor() string {
@@ -167,20 +187,29 @@ func (p *Panel) odblokuj(w http.ResponseWriter, r *http.Request) {
 		p.pokaz(w, http.StatusForbidden, "odblokuj", widokOdblokowania{Blad: "Minęły 2 minuty", Rada: "Przyłóż kartę jeszcze raz."})
 		return
 	case len(id) == 0:
-		p.pokaz(w, http.StatusBadRequest, "odblokuj", widokOdblokowania{Kod: r.PostForm.Get("kod"), Urzadzenia: p.zablokowane()})
+		p.pokaz(w, http.StatusBadRequest, "odblokuj", widokOdblokowania{Kod: r.PostForm.Get("kod"), Urzadzenia: p.doOdblokowania(), BezOdwrotu: p.bezOdwrotu()})
 		return
 	}
 	var nazwy []string
+	var najdluzej time.Duration
 	for _, s := range p.zablokowane() {
 		for _, x := range id {
 			if x == s.ID {
 				nazwy = append(nazwy, s.Nazwa)
+				najdluzej = max(najdluzej, time.Since(s.Blokada.Od))
 			}
 		}
 	}
-	if err := p.Magazyn.Wylacz(id...); err != nil {
+	err := p.Magazyn.Wylacz(id...)
+	if errors.Is(err, blokada.ErrBezOdwrotu) {
+		p.pokaz(w, http.StatusForbidden, "odblokuj", widokOdblokowania{Blad: "Trwa tryb bez odwrotu", Rada: "Skończy się sam: " + p.bezOdwrotu() + "."})
+		return
+	}
+	if err != nil {
 		p.pokaz(w, http.StatusInternalServerError, "odblokuj", widokOdblokowania{Blad: "Nie udało się odblokować", Rada: "Przyłóż kartę jeszcze raz."})
 		return
 	}
-	p.pokaz(w, http.StatusOK, "odblokuj", widokOdblokowania{Odblokowane: wylicz(nazwy)})
+	p.pokaz(w, http.StatusOK, "odblokuj", widokOdblokowania{
+		Odblokowane: wylicz(nazwy), Trwalo: dlugosc(najdluzej), Seria: dni(p.Magazyn.Statystyki().Seria), BezOdwrotu: p.bezOdwrotu(),
+	})
 }

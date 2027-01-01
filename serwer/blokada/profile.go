@@ -90,6 +90,8 @@ func (m *Magazyn) UsunProfil(id string) error {
 			return ErrNieznanyProfil
 		case s.uzywany(id):
 			return zlyFormularz("Tego profilu używa trwająca blokada.")
+		case slices.ContainsFunc(s.Plany, func(p Plan) bool { return p.Profil == id }):
+			return zlyFormularz("Tego profilu używa harmonogram.")
 		case len(s.Profile) == 1:
 			return zlyFormularz("Musi zostać co najmniej jeden profil.")
 		}

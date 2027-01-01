@@ -4,15 +4,22 @@
   <section class="stan{{if .Zablokowane}} trwa{{end}}">
     <span class="godlo{{if .Zablokowane}} zamknieta{{end}}">{{template "klodka"}}</span>
     <div>
-      {{if .Zablokowane}}<h1>Blokada trwa</h1><p>{{.Zablokowane}}</p>
+      {{if .Zablokowane}}<h1>Blokada trwa</h1><p class="zegar" data-od="{{.SekundyOd}}">{{.TrwaOd}}</p><p>{{.Zablokowane}}</p>
       {{else}}<h1>Blokada wyłączona</h1><p>Włącz ją, gdy chcesz się skupić.</p>{{end}}
     </div>
   </section>
 
+  <a class="skrot" href="/statystyki" aria-label="Statystyki">
+    <span><small>Dziś</small><strong>{{.Dzis}}</strong></span>
+    <span><small>Seria</small><strong>{{.Seria}}</strong></span>
+    <span><small>Cel tygodnia</small><strong>{{.Procent}}%</strong></span>
+  </a>
+  {{with .Zacheta}}<p class="zacheta">{{.}}</p>{{end}}
+
   {{with .Problem}}<p class="problem" role="alert">{{.}}</p>{{end}}
 
-  <form method="post" action="/blokada" data-tytul="Włączyć blokadę?" data-opis="{{if .MaKarte}}Wyłączysz ją kartą NFC.{{else}}Nie masz jeszcze karty NFC. Zostaje tylko wyjście awaryjne: 10 minut czekania, 3 razy w miesiącu.{{end}}" data-tak="Włącz">
-    <h2 id="urzadzenia">Co zablokować</h2>
+  <form id="wlaczanie" method="post" action="/blokada" data-tytul="Włączyć blokadę?" data-opis="{{if .MaKarte}}Wyłączysz ją kartą NFC.{{else}}Nie masz jeszcze karty NFC. Zostaje tylko wyjście awaryjne: 10 minut czekania, 3 razy w miesiącu.{{end}}" data-tak="Włącz">
+    <h2 id="urzadzenia">{{if .Wolne}}Co zablokować{{else}}Zablokowane urządzenia{{end}}</h2>
     <ul class="grupa" aria-labelledby="urzadzenia">
       {{$profile := .Profile}}
       {{range .Urzadzenia}}<li>
@@ -20,22 +27,41 @@
           {{template "ikona" .Typ}}
           <span class="tekst">
             <strong>{{.Nazwa}}</strong>
-            {{if .Zablokowane}}<small>{{.NazwaProfilu}}, włączono {{.Od}}</small>{{end}}
+            {{if .Zablokowane}}<small>{{.NazwaProfilu}}, włączono {{.Od}}</small>
+            {{if .KoniecO}}<small>Do {{.KoniecO}}, zostało <span class="cyfry" data-odlicz="{{.Sekundy}}" data-dokad="/">{{.Zostalo}}</span></small>{{end}}{{end}}
             {{if .Polaczone}}{{if not .Zablokowane}}<small>{{.Kontakt}}</small>{{end}}{{else}}<small class="ostrzezenie">{{.Kontakt}}</small>{{end}}
             {{with .NazwyFiltrow}}<small>Filtry: {{.}}</small>{{end}}
           </span>
-        {{if .Zablokowane}}<span class="plakietka">Zablokowany</span></div>
+        {{if .Zablokowane}}<span class="prawa"><span class="plakietka{{if .Blokada.BezOdwrotu}} twarda{{end}}">{{if .Blokada.BezOdwrotu}}Bez odwrotu{{else}}Zablokowany{{end}}</span>{{if .KoniecO}}<button form="przedluz-{{.ID}}" class="maly" aria-label="Przedłuż {{.Nazwa}} o 30 minut">+30 min</button>{{end}}</span></div>
         {{else}}<input type="checkbox" class="pole" name="urzadzenie" value="{{.ID}}" checked aria-label="Zablokuj {{.Nazwa}}"></label>
         <label class="wybor-profilu"><span>Profil</span>
           <select name="profil-{{.ID}}" aria-label="Profil dla {{.Nazwa}}">{{$wybrany := .Profil}}{{range $profile}}<option value="{{.ID}}"{{if eq .ID $wybrany}} selected{{end}}>{{.Nazwa}}</option>{{end}}</select>
         </label>{{end}}
       </li>{{end}}
     </ul>
-    {{if .Wolne}}<button class="glowny duzy">Włącz blokadę</button>{{end}}
+    {{if .Wolne}}
+    <h2 id="czas">Na jak długo</h2>
+    <div class="wybory czasy" role="radiogroup" aria-labelledby="czas">
+      <label class="wybor"><input type="radio" name="czas" value="" checked><span>Bez limitu</span></label>
+      <label class="wybor"><input type="radio" name="czas" value="30"><span>30 min</span></label>
+      <label class="wybor"><input type="radio" name="czas" value="60"><span>1 h</span></label>
+      <label class="wybor"><input type="radio" name="czas" value="120"><span>2 h</span></label>
+      <label class="wybor"><input type="radio" name="czas" value="240"><span>4 h</span></label>
+      <label class="wybor"><input type="radio" name="czas" value="480"><span>8 h</span></label>
+      <label class="wybor"><input type="radio" name="czas" value="do"><span>Do godziny</span></label>
+      <input type="time" name="godzina" value="{{.Godzina}}" aria-label="Godzina końca">
+    </div>
+    <div class="grupa odstep"><label class="wiersz"><span class="tekst"><strong>Tryb bez odwrotu</strong><small>Nie skrócisz go kartą ani wyjściem awaryjnym. Wymaga wybrania czasu.</small></span><input type="checkbox" class="przelacznik" name="bez_odwrotu" value="1"></label></div>
+    <button class="glowny duzy">Włącz blokadę</button>{{end}}
   </form>
+  {{range .Urzadzenia}}{{if .KoniecO}}<form id="przedluz-{{.ID}}" method="post" action="/przedluz/{{.ID}}"{{if .Blokada.BezOdwrotu}} data-tytul="Przedłużyć o 30 minut?" data-opis="Trwa tryb bez odwrotu, więc tego nie cofniesz." data-tak="Przedłuż"{{end}}></form>{{end}}{{end}}
 
   {{if .Zablokowane}}<div class="podpowiedz">
-    {{if .MaKarte}}<p>Aby odblokować, przyłóż kartę do iPhone'a.</p>{{end}}
+    {{if .DoZdjecia}}{{if .MaKarte}}<p>Aby odblokować, przyłóż kartę do iPhone'a.</p>{{end}}
     <a class="przycisk" href="/wyjscie">{{if .Wyjscie}}Wyjście awaryjne trwa{{else}}Nie mam karty{{end}}</a>
+    {{else}}<p>Trwa tryb bez odwrotu. Blokada skończy się sama.</p>{{end}}
   </div>{{end}}
+
+  <div class="grupa odstep"><a class="wiersz" href="/harmonogram"><svg class="ikona" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4"/></svg>
+    <span class="tekst"><strong>Harmonogram</strong><small>{{.OpisPlanow}}</small></span>{{template "strzalka"}}</a></div>
 </main>{{template "stopka"}}{{end}}

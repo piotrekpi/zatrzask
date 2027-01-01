@@ -1,0 +1,13 @@
+{{define "tytul"}}Harmonogram{{end}}
+{{define "tresc"}}{{template "menu" "blokada"}}
+<main>
+  <a class="wstecz" href="/">{{template "strzalka"}}Blokada</a>
+  <div class="naglowek"><h1>Harmonogram</h1><a class="przycisk" href="/harmonogram/nowy">Dodaj plan</a></div>
+  <p class="podtytul">Blokada włącza się i kończy sama o wybranych godzinach.</p>
+  {{with .Problem}}<p class="problem" role="alert">{{.}}</p>{{end}}
+  {{if .Trwa}}<p class="uwaga">Trwa blokada, więc możesz tylko dodać nowy plan.</p>{{end}}
+  {{if .Plany}}<ul class="grupa odstep">{{range .Plany}}<li><a class="wiersz" href="/harmonogram/{{.ID}}">
+    <span class="tekst"><strong>{{.Nazwa}}</strong><small>{{.Opis}}</small></span>
+    {{if not .Wlaczony}}<small>Wyłączony</small>{{end}}{{template "strzalka"}}</a></li>{{end}}</ul>
+  {{else}}<p class="pusto">Nie masz jeszcze planów. Dodaj np. szkołę od poniedziałku do piątku albo noc od 22:00 do 6:00.</p>{{end}}
+</main>{{template "stopka"}}{{end}}
