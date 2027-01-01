@@ -31,8 +31,8 @@ docs/                 instrukcje: hosting, profile, karta, testy, awaria
 
 ## Etapy
 
-- [ ] **1. Resolver** - DoH, tajne adresy, reguły, testy, wdrożenie na Railway
-- [ ] **2. Panel** - logowanie, usługi, własne domeny, wyjątki, profile, blokada
+- [x] **1. Resolver** - DoH, tajne adresy, reguły, testy, wdrożenie na Railway
+- [x] **2. Panel** - logowanie, usługi, własne domeny, wyjątki, profile, blokada
 - [ ] **3. Urządzenia** - dowolna liczba, osobne profile, [instalatory](URZADZENIA.md) dla iOS, macOS, Windows i Androida
 - [ ] **4. NFC** - SUN, licznik, strona odblokowania, wyjście awaryjne
 - [ ] **5. Mac** - aplikacja w pasku menu

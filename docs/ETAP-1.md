@@ -6,6 +6,10 @@ Test na własnym Macu opisuje [LOKALNIE.md](LOKALNIE.md).
 
 ## Wdrożenie na Railway
 
+Wdrożone 1 stycznia 2027 i sprawdzone skryptem `narzedzia/sprawdz.sh`: blokowanie, odmowa dla obcych
+i zachowanie blokady po restarcie. Każda zmiana w `serwer/` na gałęzi `main` wdraża się sama,
+z kilkusekundową przerwą.
+
 Wymaga planu Hobby. Ustawienia usługi:
 
 | Ustawienie | Wartość |
@@ -18,7 +22,13 @@ Wymaga planu Hobby. Ustawienia usługi:
 | Zmienna `HASLO_PANELU_SKROT` | skrót hasła, patrz niżej |
 | Zmienna `TRYB_TESTOWY` | losowy kod, co najmniej 20 znaków |
 
-Skrót hasła utworzysz na Macu w katalogu `serwer`. Wpisz hasło, naciśnij Enter i skopiuj wynik
+Jeśli masz już hasło z uruchomienia lokalnego, skopiuj jego skrót i wklej go w Railway:
+
+```bash
+pbcopy < zatrzask/serwer/dane/haslo
+```
+
+Inny skrót utworzysz na Macu w katalogu `serwer`. Wpisz hasło, naciśnij Enter i skopiuj wynik
 zaczynający się od `$2a$` (hasło będzie widoczne na ekranie):
 
 ```bash
@@ -43,8 +53,8 @@ Po wdrożeniu uruchom ten sam test z adresem `https://…up.railway.app`.
 ## Warto wiedzieć
 
 - **Tajne adresy działają jak hasła.** Kto zna adres, może używać Twojego DNS.
-- **Serwer nie zapisuje zapytań.** Railway może jednak zapisywać w swoich logach HTTP porę
-  zapytania i ścieżkę, czyli tajny adres. Widzisz je Ty w swoim projekcie.
+- **Serwer nie zapisuje zapytań.** Railway zapisuje jednak w swoich logach HTTP porę
+  zapytania i ścieżkę, czyli tajny adres (sprawdzone). Widzą je osoby z dostępem do projektu.
 - **Zewnętrzny resolver** widzi pytane domeny, ale z adresu serwera, a nie Twojego.
 - **iCloud Private Relay** nie zadziała na urządzeniach z tym DNS, także bez blokady.
   Inaczej omijałby serwer.

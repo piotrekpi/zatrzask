@@ -4,7 +4,7 @@ Własny serwis blokujący strony i aplikacje przez DNS, w stylu Control D.
 Blokadę włącza się przyciskiem, a wyłącza przyłożeniem karty NFC do iPhone'a.
 Bez płatnego konta Apple Developer.
 
-> **Stan: działa lokalnie: resolver, panel, wiele urządzeń. Instalatory są gotowe do testu po wdrożeniu na hosting.**
+> **Stan: resolver i panel działają na Railway. Teraz test instalatorów na urządzeniach.**
 
 - [Plan i struktura projektu](docs/PLAN.md)
 - [Ograniczenia i wymagania](docs/OGRANICZENIA.md)
